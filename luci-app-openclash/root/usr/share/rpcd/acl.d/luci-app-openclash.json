@@ -1,6 +1,6 @@
 {
 	"luci-app-openclash": {
-		"description": "Grant UCI access for luci-app-openclash",
+		"description": "Grants ubus read/write on the entire openclash UCI config (including dashboard_password) plus full app access; write access includes the Developer Settings editor, which executes arbitrary shell as root. Assign only to trusted app administrators.",
 		"read": {
 			"uci": [ "openclash" ]
 		},

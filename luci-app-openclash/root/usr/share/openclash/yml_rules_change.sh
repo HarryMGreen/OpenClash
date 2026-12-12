@@ -30,7 +30,45 @@ yml_set_custom_rule_provider()
       return
    fi
 
-   if [ -n "$(grep "$url" "$RULE_PROVIDER_FILE" 2>/dev/null)" ] && [ -n "$url" ]; then
+   # Validate fields before they are interpolated into the YAML rule-provider
+   # file and grep patterns (values come from uci and are unescaped).
+   # Newlines are rejected first: grep matches line-by-line, so a multi-line
+   # value could otherwise pass a per-line regex check.
+   if [ "$(printf '%s' "$name$type$behavior$path$url$interval$group$position" | tr -dc '\n\r' | wc -c)" -ne 0 ]; then
+      LOG_OUT "Warning: Invalid rule provider fields (newline), skipped"
+      return
+   fi
+   if ! printf '%s' "$name" | grep -qE '^[A-Za-z0-9][A-Za-z0-9._-]*$'; then
+      LOG_OUT "Warning: Invalid rule provider name, skipped"
+      return
+   fi
+   if [ "$type" != "http" ] && [ "$type" != "file" ]; then
+      LOG_OUT "Warning: Invalid rule provider type '$type', skipped"
+      return
+   fi
+   if [ "$behavior" != "classical" ] && [ "$behavior" != "ipcidr" ] && [ "$behavior" != "domain" ]; then
+      LOG_OUT "Warning: Invalid rule provider behavior '$behavior', skipped"
+      return
+   fi
+   if [ -n "$interval" ] && ! printf '%s' "$interval" | grep -qE '^[0-9]+$'; then
+      LOG_OUT "Warning: Invalid rule provider interval, skipped"
+      return
+   fi
+   if [ "$type" = "http" ]; then
+      if ! printf '%s' "$url" | grep -qE '^https?://[]A-Za-z0-9._~:/?#[@!$&()*+,;=%-]+$'; then
+         LOG_OUT "Warning: Invalid rule provider url, skipped"
+         return
+      fi
+   else
+      if ! printf '%s' "$path" | grep -qE '^\./rule_provider/[A-Za-z0-9._-]+$'; then
+         LOG_OUT "Warning: Invalid rule provider path '$path', skipped"
+         return
+      fi
+      case "$path" in
+         *..*) LOG_OUT "Warning: Invalid rule provider path, skipped"; return ;;
+      esac
+   fi
+   if [ -n "$(grep -F "$url" "$RULE_PROVIDER_FILE" 2>/dev/null)" ] && [ -n "$url" ]; then
       return
    fi
    
@@ -52,7 +90,7 @@ yml_set_custom_rule_provider()
       return
    fi
   
-   if [ -n "$(grep "$path" "$RULE_PROVIDER_FILE" 2>/dev/null)" ]; then
+   if [ -n "$(grep -F "$path" "$RULE_PROVIDER_FILE" 2>/dev/null)" ]; then
       return
    fi
 
@@ -79,6 +117,12 @@ EOF
 yml_rule_set_add()
 {
    if [ -z "$3" ]; then
+      return
+   fi
+
+   # Rule names and groups are interpolated into the rules YAML unescaped
+   if [ "$(printf '%s' "$1$2" | tr -dc '\n\r' | wc -c)" -ne 0 ]; then
+      LOG_OUT "Warning: Invalid rule set entry, skipped"
       return
    fi
 
@@ -160,6 +204,12 @@ yml_get_rule_provider()
 get_rule_file()
 {
    if [ -z "$1" ]; then
+      return
+   fi
+
+   # Validate the rule name before it is interpolated into the YAML file
+   if ! printf '%s' "$1" | grep -qE '^[A-Za-z0-9][A-Za-z0-9._-]*$'; then
+      LOG_OUT "Warning: Invalid game rule name, skipped"
       return
    fi
    

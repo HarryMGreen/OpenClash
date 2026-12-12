@@ -12,6 +12,17 @@ del_lock() {
    rm -rf "/tmp/lock/openclash_groups_set.lock"
 }
 
+# Return 0 if the name contains characters that are unsafe inside the sed
+# scripts below (shell/sed metacharacters, newlines, carriage returns)
+oc_name_unsafe() {
+   local c
+   for c in '"' "'" '`' '\' '/' '&' '[' ']' '*' '^' '$'; do
+      case "$1" in *"$c"*) return 0 ;; esac
+   done
+   [ "$(printf '%s' "$1" | tr -dc '\n\r' | wc -c)" -ne 0 ] && return 0
+   return 1
+}
+
 set_lock
 GROUP_FILE="/tmp/yaml_groups.yaml"
 CFG_FILE="/etc/config/openclash"
@@ -230,10 +241,16 @@ yml_groups_set()
    
    #名字变化时处理规则部分
    if [ "$name" != "$old_name" ] && [ -n "$old_name" ]; then
+      # Skip the textual rewrite when names contain characters that are
+      # unsafe inside the sed scripts below
+      if oc_name_unsafe "$name" || oc_name_unsafe "$old_name"; then
+         LOG_OUT "Warning: Skipping config name rewrite (unsafe characters in group name)"
+      else
       sed -i "s/,${old_name}/,${name}#delete_/g" "$CONFIG_FILE" 2>/dev/null
       sed -i "s/: \"${old_name}\"/: \"${name}#delete_\"/g" "$CONFIG_FILE" 2>/dev/null
       sed -i "s/return \"${old_name}\"$/return \"${name}#delete_\"/g" "$CONFIG_FILE" 2>/dev/null
       sed -i "s/old_name \'${old_name}\'/old_name \'${name}\'/g" "$CFG_FILE" 2>/dev/null
+      fi
       config_load "openclash"
    fi
    

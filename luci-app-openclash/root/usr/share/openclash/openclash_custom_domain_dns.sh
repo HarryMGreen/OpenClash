@@ -26,7 +26,13 @@ if [ "$(uci get openclash.config.dns_advanced_setting 2>/dev/null)" = "1" ] && [
 
    if [ -s "/etc/openclash/custom/openclash_custom_domain_dns.list" ]; then
       mkdir -p ${DNSMASQ_CONF_DIR}
-      awk -v tag="$custom_domain_dns_server" '!/^$/&&!/^#/{printf("server=/%s/"'tag'"\n",$0)}' /etc/openclash/custom/openclash_custom_domain_dns.list >>${DNSMASQ_CONF_DIR}/dnsmasq_openclash_custom_domain.conf 2>/dev/null
+      # Validate the DNS server tag (IP or hostname) and the list lines
+      # before they reach the dnsmasq conf output (the tag was previously
+      # concatenated into the awk program itself)
+      case "$custom_domain_dns_server" in
+         *[!A-Za-z0-9._:-]*) custom_domain_dns_server="114.114.114.114" ;;
+      esac
+      awk -v tag="$custom_domain_dns_server" '!/^$/&&!/^#/&&/^(\*?\.?)*[a-zA-Z0-9][-a-zA-Z0-9]{0,62}(\.[a-zA-Z0-9][-a-zA-Z0-9]{0,62})*$/{printf("server=/%s/%s\n",$0,tag)}' /etc/openclash/custom/openclash_custom_domain_dns.list >>${DNSMASQ_CONF_DIR}/dnsmasq_openclash_custom_domain.conf 2>/dev/null
    fi
 fi
 
