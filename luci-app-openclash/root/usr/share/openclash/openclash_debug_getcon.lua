@@ -31,7 +31,7 @@ local function debug_getcon()
 	local port = uci:get("openclash", "config", "cn_port")
 	local passwd = uci:get("openclash", "config", "dashboard_password") or ""
 	if ip and port then
-		info = luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://%s:%s/connections', fs.shq(passwd), fs.shq(ip), fs.shq(port)))
+		info = fs.curl_secret(passwd, string.format('-sL -m 3 -H "Content-Type: application/json" -XGET http://%s:%s/connections', fs.shq(ip), fs.shq(port)))
 		if info then
 			info = json.parse(info)
 		end

@@ -16,7 +16,14 @@ close_all_conection() {
    SECRET=$(uci -q get openclash.config.dashboard_password)
    LAN_IP=$(uci -q get network.lan.ipaddr |awk -F '/' '{print $1}' 2>/dev/null || ip addr show 2>/dev/null | grep -w 'inet' | grep 'global' | grep 'brd' | grep -Eo 'inet [0-9\.]+' | awk '{print $2}' | head -n 1)
    PORT=$(uci -q get openclash.config.cn_port)
-   curl -m 2 -H "Authorization: Bearer ${SECRET}" -H "Content-Type:application/json" -X DELETE http://"$LAN_IP":"$PORT"/connections >/dev/null 2>&1
+   # Pass the secret through a root-only temp config file so it never appears
+   # in curl's argv (argv is world-readable via /proc/*/cmdline)
+   CURL_CFG=$(mktemp /tmp/.occurl.XXXXXX 2>/dev/null)
+   if [ -n "$CURL_CFG" ]; then
+      printf 'header = "Authorization: Bearer %s"\n' "$(printf '%s' "$SECRET" | tr -d '\r\n')" > "$CURL_CFG"
+      curl -m 2 --config "$CURL_CFG" -H "Content-Type:application/json" -X DELETE "http://$LAN_IP:$PORT/connections" >/dev/null 2>&1
+      rm -f "$CURL_CFG"
+   fi
 }
 
 if [ "$1" = "close_all_conection" ]; then

@@ -200,7 +200,7 @@ function action_flush_fakeip_cache()
 		local dase = dase() or ""
 		local cn_port = cn_port()
 		if not daip or not cn_port then return end
-  	state = luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XPOST http://%s:%s/cache/fakeip/flush', fs.shq(dase), fs.shq(daip), fs.shq(cn_port)))
+  	state = fs.curl_secret(dase, string.format('-sL -m 3 -H "Content-Type: application/json" -XPOST http://%s:%s/cache/fakeip/flush', fs.shq(daip), fs.shq(cn_port)))
   end
   luci.http.prepare_content("application/json")
 	luci.http.write_json({
@@ -267,7 +267,7 @@ function action_rule_mode()
 		local cn_port = cn_port()
 		core_type = uci:get("openclash", "config", "core_type") or "Dev"
 		if not daip or not cn_port then return end
-		info = json.parse(luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://%s:%s/configs', fs.shq(dase), fs.shq(daip), fs.shq(cn_port))))
+		info = json.parse(fs.curl_secret(dase, string.format('-sL -m 3 -H "Content-Type: application/json" -XGET http://%s:%s/configs', fs.shq(daip), fs.shq(cn_port))))
 		if info then
 			mode = info["mode"]
 		else
@@ -294,7 +294,7 @@ function action_switch_rule_mode()
 			return
 		end
 		if not daip or not cn_port then luci.http.status(500, "Switch Faild") return end
-		info = luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XPATCH http://%s:%s/configs -d \'{\"mode\": \"%s\"}\'', fs.shq(dase), fs.shq(daip), fs.shq(cn_port), mode))
+		info = fs.curl_secret(dase, string.format('-sL -m 3 -H "Content-Type: application/json" -XPATCH http://%s:%s/configs -d \'{\"mode\": \"%s\"}\'', fs.shq(daip), fs.shq(cn_port), mode))
 		if info ~= "" then
 			luci.http.status(500, "Switch Faild")
 		end
@@ -351,7 +351,7 @@ function action_log_level()
 		local dase = dase() or ""
 		local cn_port = cn_port()
 		if not daip or not cn_port then return end
-		info = json.parse(luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://%s:%s/configs', fs.shq(dase), fs.shq(daip), fs.shq(cn_port))))
+		info = json.parse(fs.curl_secret(dase, string.format('-sL -m 3 -H "Content-Type: application/json" -XGET http://%s:%s/configs', fs.shq(daip), fs.shq(cn_port))))
 		if info then
 			level = info["log-level"]
 		else
@@ -379,7 +379,7 @@ function action_switch_log()
 			return
 		end
 		if not daip or not cn_port then luci.http.status(500, "Switch Faild") return end
-		info = luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XPATCH http://%s:%s/configs -d \'{\"log-level\": \"%s\"}\'', fs.shq(dase), fs.shq(daip), fs.shq(cn_port), level))
+		info = fs.curl_secret(dase, string.format('-sL -m 3 -H "Content-Type: application/json" -XPATCH http://%s:%s/configs -d \'{\"log-level\": \"%s\"}\'', fs.shq(daip), fs.shq(cn_port), level))
 		if info ~= "" then
 			luci.http.status(500, "Switch Faild")
 		end
@@ -437,8 +437,8 @@ function action_toolbar_show()
 		local dase = dase() or ""
 		local cn_port = cn_port()
 		if not daip or not cn_port then return end
-		traffic = json.parse(luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://%s:%s/traffic', fs.shq(dase), fs.shq(daip), fs.shq(cn_port))))
-		connections = json.parse(luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://%s:%s/connections', fs.shq(dase), fs.shq(daip), fs.shq(cn_port))))
+		traffic = json.parse(fs.curl_secret(dase, string.format('-sL -m 3 -H "Content-Type: application/json" -XGET http://%s:%s/traffic', fs.shq(daip), fs.shq(cn_port))))
+		connections = json.parse(fs.curl_secret(dase, string.format('-sL -m 3 -H "Content-Type: application/json" -XGET http://%s:%s/connections', fs.shq(daip), fs.shq(cn_port))))
 		if traffic and connections then
 			connection = #(connections.connections)
 			up = s(traffic.up)

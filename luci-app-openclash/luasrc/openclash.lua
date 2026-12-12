@@ -29,6 +29,7 @@ local os    = require "os"
 local ltn12 = require "luci.ltn12"
 local fs	= require "nixio.fs"
 local nutil = require "nixio.util"
+local SYS   = require "luci.sys"
 
 local type  = type
 local string  = string
@@ -306,4 +307,29 @@ function ruby_str(s)
 	s = tostring(s):gsub("\\", "\\\\")
 	s = s:gsub("'", "\\'")
 	return s
+end
+
+--- Run curl with the Authorization header supplied through a root-only temp
+--- config file, so the API secret never appears in process argv (argv is
+--- world-readable via /proc/*/cmdline). `args` is the curl argument string
+--- (URL, method, etc.) WITHOUT any secret. Returns curl's stdout, or "" on
+--- failure (matching luci.sys.exec failure semantics).
+function curl_secret(secret, args)
+	-- strip control characters (they would break the config line)
+	secret = tostring(secret or ""):gsub("[%c]", "")
+	local tmp = (SYS.exec("mktemp /tmp/.occurl.XXXXXX 2>/dev/null") or ""):gsub("%s+$", "")
+	if tmp == "" or not fs.isfile(tmp) then return "" end
+	local f = io.open(tmp, "w")
+	if not f then
+		os.remove(tmp)
+		return ""
+	end
+	-- escape for the curl config double-quoted value
+	local esc = secret:gsub("\\", "\\\\")
+	esc = esc:gsub('"', '\\"')
+	f:write('header = "Authorization: Bearer ', esc, '"\n')
+	f:close()
+	local out = SYS.exec("curl " .. args .. " --config " .. shq(tmp))
+	os.remove(tmp)
+	return out
 end

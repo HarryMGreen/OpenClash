@@ -183,6 +183,14 @@ if $auth_cfg; then
 	${uci_set}password="$(tr -cd 'a-zA-Z0-9' </dev/urandom 2>/dev/null| head -c8 || date +%N| md5sum |head -c8)"
 fi
 
+# Replace the shipped default dashboard secret with a random one
+dash_secret=$(uci -q get openclash.config.dashboard_password)
+if [ -z "$dash_secret" ] || [ "$dash_secret" = "123456" ]; then
+	new_secret="$(head -c 16 /dev/urandom 2>/dev/null | od -A n -t x1 2>/dev/null | tr -d ' \n' | head -c 24)"
+	[ -z "$new_secret" ] && new_secret="$(tr -cd 'a-zA-Z0-9' </dev/urandom 2>/dev/null | head -c 24)"
+	[ -n "$new_secret" ] && uci -q set openclash.config.dashboard_password="$new_secret"
+fi
+
 uci -q set openclash.config.enable=0
 uci -q commit openclash
 

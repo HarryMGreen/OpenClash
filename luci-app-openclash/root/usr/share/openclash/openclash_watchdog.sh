@@ -134,9 +134,9 @@ fi
 
 ##client-fingerprint
 if [ "$client_fingerprint" != "0" ] && [ "$core_type" == "Meta" ]; then
-   ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
+   OC_YAML_PATH="$CONFIG_FILE" OC_FP="$client_fingerprint" ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
    begin
-      Value = YAML.safe_load(File.read('$CONFIG_FILE'));
+      Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH']));
       if Value.key?('proxy-providers') and not Value['proxy-providers'].nil? then
          Value['proxy-providers'].values.each{
          |x,p,v|
@@ -148,8 +148,8 @@ if [ "$client_fingerprint" != "0" ] && [ "$core_type" == "Meta" ]; then
                      v['proxies'].each{
                      |z|
                         if z['type'] == 'vmess' or z['type'] == 'vless' or z['type'] == 'trojan' then
-                           if z['client-fingerprint'] != '${client_fingerprint}' then
-                              z['client-fingerprint'] = '${client_fingerprint}';
+                           if z['client-fingerprint'] != ENV['OC_FP'] then
+                              z['client-fingerprint'] = ENV['OC_FP'];
                            end;
                         end;
                      };

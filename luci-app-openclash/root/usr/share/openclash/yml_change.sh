@@ -230,13 +230,13 @@ yml_dns_get()
    fi
 
    if [ "$specific_group" != "Disable" ] && [ -n "$specific_group" ] && [ "$enable_meta_core" = "1" ]; then
-      group_check=$(ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
+      group_check=$(OC_YAML_PATH="$2" OC_GROUP="$specific_group" ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
       begin
          Thread.new{
-            Value = YAML.safe_load(File.read('$2'));
+            Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH']));
             Value['proxy-groups'].each{
                |x|
-               if x['name'] == '$specific_group' then
+               if x['name'] == ENV['OC_GROUP'] then
                   if (x.key?('use') and not x['use'].to_a.empty?) or (x.key?('proxies') and not x['proxies'].to_a.empty?) then
                      puts 'return'
                   end;
@@ -317,9 +317,9 @@ chmod 600 /tmp/yaml_openclash_auth 2>/dev/null
 yml_dns_custom "$enable_custom_dns" "$5" "$append_wan_dns" "${16}"
 
 #配置文件覆写部分
-ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
+OC_DASH_SECRET="$2" OC_YAML_PATH="$5" ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
 begin
-   Value = YAML.safe_load(File.read('$5'));
+   Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH']));
 rescue Exception => e
    puts '${LOGTIME} Error: Load File Failed,【' + e.message + '】';
 end;
@@ -364,7 +364,7 @@ Thread.new{
    Value['log-level']='$9';
    Value['allow-lan']=true;
    Value['external-controller']='0.0.0.0:$3';
-   Value['secret']='$2';
+   Value['secret']=ENV['OC_DASH_SECRET'];
    Value['bind-address']='*';
    Value['external-ui']='/usr/share/openclash/ui';
    if $6 == 1 then

@@ -20,8 +20,9 @@ ruby_read_hash()
 
 ruby_read()
 {
-   RUBY_YAML_PARSE="Thread.new{Value = YAML.safe_load(File.read('$1')); puts Value$2}.join"
-   ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "$RUBY_YAML_PARSE" 2>/dev/null
+   # Pass the file path via ENV so it is never interpolated into Ruby source
+   RUBY_YAML_PARSE="Thread.new{Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH'])); puts Value$2}.join"
+   OC_YAML_PATH="$1" ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "$RUBY_YAML_PARSE" 2>/dev/null
 }
 
 CONFIG_FILE=$(uci get openclash.config.config_path 2>/dev/null)
