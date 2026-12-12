@@ -6,7 +6,7 @@
 	{
 		btn.disabled = true;
 		btn.value    = '<%:Flushing...%> ';
-		XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash","flush_fakeip_cache")%>',
+		XHR.post('<%=luci.dispatcher.build_url("admin", "services", "openclash","flush_fakeip_cache")%>',
 			null,
 			function(x,status)
 			{

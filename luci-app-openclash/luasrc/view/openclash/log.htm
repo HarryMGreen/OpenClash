@@ -162,7 +162,7 @@ function get_log_level() {
 function switch_log_level(value)
 {
 	clearTimeout(s);
-	XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "switch_log")%>', {log_level: value}, function(x, status) {
+	XHR.post('<%=luci.dispatcher.build_url("admin", "services", "openclash", "switch_log")%>', {log_level: value}, function(x, status) {
 		if (x && x.status == 200) {
     	alert(' <%:Log Level%>: ' + value + ' <%:switching succeeded!%>');
     	get_log_level();
@@ -203,7 +203,7 @@ function download_log(){
 };
 
 function del_log() {
-	XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "del_log")%>',null,function(x, data){
+	XHR.post('<%=luci.dispatcher.build_url("admin", "services", "openclash", "del_log")%>',null,function(x, data){
 		lv.innerHTML="";
 		cl.innerHTML="";
 		log_len = 0;

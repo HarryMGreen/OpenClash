@@ -233,7 +233,7 @@ yml_dns_get()
       group_check=$(ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
       begin
          Thread.new{
-            Value = YAML.load_file('$2');
+            Value = YAML.safe_load(File.read('$2'));
             Value['proxy-groups'].each{
                |x|
                if x['name'] == '$specific_group' then
@@ -318,7 +318,7 @@ yml_dns_custom "$enable_custom_dns" "$5" "$append_wan_dns" "${16}"
 #配置文件覆写部分
 ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
 begin
-   Value = YAML.load_file('$5');
+   Value = YAML.safe_load(File.read('$5'));
 rescue Exception => e
    puts '${LOGTIME} Error: Load File Failed,【' + e.message + '】';
 end;
@@ -434,7 +434,7 @@ Thread.new{
       end;
       if File::exist?('/etc/openclash/custom/openclash_force_sniffing_domain.yaml') then
          if ${23} == 1 then
-            Value_7 = YAML.load_file('/etc/openclash/custom/openclash_force_sniffing_domain.yaml');
+            Value_7 = YAML.safe_load(File.read('/etc/openclash/custom/openclash_force_sniffing_domain.yaml'));
             if Value_7 != false and not Value_7['force-domain'].to_a.empty? then
                Value['sniffer']['force-domain']=Value_7['force-domain'];
                Value['sniffer']['force-domain']=Value['sniffer']['force-domain'].uniq;
@@ -448,7 +448,7 @@ Thread.new{
       end;
       if File::exist?('/etc/openclash/custom/openclash_sniffing_domain_filter.yaml') then
          if ${23} == 1 then
-            Value_7 = YAML.load_file('/etc/openclash/custom/openclash_sniffing_domain_filter.yaml');
+            Value_7 = YAML.safe_load(File.read('/etc/openclash/custom/openclash_sniffing_domain_filter.yaml'));
             if Value_7 != false and not Value_7['skip-sni'].to_a.empty? then
                Value['sniffer']['skip-domain']=Value_7['skip-sni'];
                Value['sniffer']['skip-domain']=Value['sniffer']['skip-domain'].uniq;
@@ -466,7 +466,7 @@ Thread.new{
       end;
       if File::exist?('/etc/openclash/custom/openclash_sniffing_ports_filter.yaml') then
          if ${23} == 1 then
-            Value_7 = YAML.load_file('/etc/openclash/custom/openclash_sniffing_ports_filter.yaml');
+            Value_7 = YAML.safe_load(File.read('/etc/openclash/custom/openclash_sniffing_ports_filter.yaml'));
             if Value_7 != false and not Value_7['sniff'].to_a.empty? then
                Value['sniffer']['sniff']=Value_7['sniff'];
             end;
@@ -478,7 +478,7 @@ Thread.new{
          end;
       else
          if File::exist?('/etc/openclash/custom/openclash_sniffing_port_filter.yaml') and ${23} == 1 then
-            Value_7 = YAML.load_file('/etc/openclash/custom/openclash_sniffing_port_filter.yaml');
+            Value_7 = YAML.safe_load(File.read('/etc/openclash/custom/openclash_sniffing_port_filter.yaml'));
             if Value_7 != false and not Value_7['port-whitelist'].to_a.empty? then
                Value['sniffer']['port-whitelist']=Value_7['port-whitelist'];
                Value['sniffer']['port-whitelist']=Value['sniffer']['port-whitelist'].uniq;
@@ -550,7 +550,7 @@ begin
 Thread.new{
    if '$enable_custom_dns' == '1' or '$append_wan_dns' == '1' then
       if File::exist?('/tmp/yaml_config.namedns.yaml') then
-         Value_1 = YAML.load_file('/tmp/yaml_config.namedns.yaml');
+         Value_1 = YAML.safe_load(File.read('/tmp/yaml_config.namedns.yaml'));
          if '$enable_custom_dns' == '1' then
             Value['dns']['nameserver'] = Value_1['nameserver'].uniq;
          elsif '$append_wan_dns' == '1' then
@@ -561,7 +561,7 @@ Thread.new{
             end;
          end;
          if File::exist?('/tmp/yaml_config.falldns.yaml') and '$enable_custom_dns' == '1' then
-            Value_2 = YAML.load_file('/tmp/yaml_config.falldns.yaml');
+            Value_2 = YAML.safe_load(File.read('/tmp/yaml_config.falldns.yaml'));
             Value['dns']['fallback'] = Value_2['fallback'].uniq;
          end;
       elsif '$enable_custom_dns' == '1' then
@@ -589,7 +589,7 @@ begin
 Thread.new{
    if '$enable_custom_dns' == '1' then
       if File::exist?('/tmp/yaml_config.defaultdns.yaml') then
-         Value_1 = YAML.load_file('/tmp/yaml_config.defaultdns.yaml');
+         Value_1 = YAML.safe_load(File.read('/tmp/yaml_config.defaultdns.yaml'));
          if Value['dns'].has_key?('default-nameserver') then
             Value['dns']['default-nameserver'] = Value['dns']['default-nameserver'] | Value_1['default-nameserver'];
          else
@@ -631,7 +631,7 @@ begin
 Thread.new{
    if '$enable_custom_dns' == '1' then
       if File::exist?('/tmp/yaml_config.proxynamedns.yaml') then
-         Value_1 = YAML.load_file('/tmp/yaml_config.proxynamedns.yaml');
+         Value_1 = YAML.safe_load(File.read('/tmp/yaml_config.proxynamedns.yaml'));
          Value_1['proxy-server-nameserver'] = Value_1['proxy-server-nameserver'].uniq;
          Value['dns']['proxy-server-nameserver'] = Value_1['proxy-server-nameserver'];
       end;
@@ -643,10 +643,10 @@ end;
 begin
 Thread.new{
    if '$custom_mainonly_filter' == '1' then
-      if not YAML.load_file('/etc/openclash/custom/openclash_custom_mainonly_filter.yaml') then
+      if not YAML.safe_load(File.read('/etc/openclash/custom/openclash_custom_mainonly_filter.yaml')) then
          puts '${LOGTIME} Error: Unable To Parse Custom MainOnly-Filter File, Ignore...';
       else
-         Value['dns']['mainonly-filter'] = YAML.load_file('/etc/openclash/custom/openclash_custom_mainonly_filter.yaml')['mainonly-filter'];
+         Value['dns']['mainonly-filter'] = YAML.safe_load(File.read('/etc/openclash/custom/openclash_custom_mainonly_filter.yaml'))['mainonly-filter'];
       end;
    end;
 }.join;
@@ -658,10 +658,10 @@ Thread.new{
    if '$custom_fallback_filter' == '1' then
       if not Value['dns'].key?('fallback') then
          puts '${LOGTIME} Error: Fallback-Filter Need fallback of DNS Been Setted, Ignore...';
-      elsif not YAML.load_file('/etc/openclash/custom/openclash_custom_fallback_filter.yaml') then
+      elsif not YAML.safe_load(File.read('/etc/openclash/custom/openclash_custom_fallback_filter.yaml')) then
          puts '${LOGTIME} Error: Unable To Parse Custom Fallback-Filter File, Ignore...';
       else
-         Value['dns']['fallback-filter'] = YAML.load_file('/etc/openclash/custom/openclash_custom_fallback_filter.yaml')['fallback-filter'];
+         Value['dns']['fallback-filter'] = YAML.safe_load(File.read('/etc/openclash/custom/openclash_custom_fallback_filter.yaml'))['fallback-filter'];
       end;
    end;
 }.join;
@@ -672,7 +672,7 @@ begin
 Thread.new{
    if '$dns_advanced_setting' == '1' then
       if File::exist?('/etc/openclash/custom/openclash_custom_domain_dns_policy.list') then
-         Value_6 = YAML.load_file('/etc/openclash/custom/openclash_custom_domain_dns_policy.list');
+         Value_6 = YAML.safe_load(File.read('/etc/openclash/custom/openclash_custom_domain_dns_policy.list'));
          if Value_6 != false and not Value_6.nil? then
             if Value['dns'].has_key?('nameserver-policy') and not Value['dns']['nameserver-policy'].to_a.empty? then
                Value['dns']['nameserver-policy'].merge!(Value_6);
@@ -740,7 +740,7 @@ begin
 Thread.new{
    if File::exist?('/etc/openclash/custom/openclash_custom_hosts.list') then
       begin
-         Value_3 = YAML.load_file('/etc/openclash/custom/openclash_custom_hosts.list');
+         Value_3 = YAML.safe_load(File.read('/etc/openclash/custom/openclash_custom_hosts.list'));
          if Value_3 != false and not Value_3.nil? then
             Value['dns']['use-hosts']=true;
             if Value.has_key?('hosts') and not Value['hosts'].to_a.empty? then
@@ -791,7 +791,7 @@ end;
 begin
 Thread.new{
    if File::exist?('/tmp/yaml_openclash_auth') then
-      Value_1 = YAML.load_file('/tmp/yaml_openclash_auth');
+      Value_1 = YAML.safe_load(File.read('/tmp/yaml_openclash_auth'));
       Value['authentication']=Value_1
    elsif Value.key?('authentication') then
        Value.delete('authentication');
@@ -866,7 +866,7 @@ Thread.new{
             if x.key?('path') and not x['path'].empty? then
                p = '/etc/openclash/proxy_provider/'+File.basename(x['path']);
                if File::exist?(p) then
-                  v = YAML.load_file(p);
+                  v = YAML.safe_load(File.read(p));
                   if v.key?('proxies') and not v['proxies'].nil? then
                      v['proxies'].each{
                      |z|

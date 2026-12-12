@@ -135,14 +135,14 @@ fi
 if [ "$client_fingerprint" != "0" ] && [ "$core_type" == "Meta" ]; then
    ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
    begin
-      Value = YAML.load_file('$CONFIG_FILE');
+      Value = YAML.safe_load(File.read('$CONFIG_FILE'));
       if Value.key?('proxy-providers') and not Value['proxy-providers'].nil? then
          Value['proxy-providers'].values.each{
          |x,p,v|
             if x.key?('path') and not x['path'].empty? then
                p = '/etc/openclash/proxy_provider/'+File.basename(x['path']);
                if File::exist?(p) then
-                  v = YAML.load_file(p);
+                  v = YAML.safe_load(File.read(p));
                   if v.key?('proxies') and not v['proxies'].nil? then
                      v['proxies'].each{
                      |z|

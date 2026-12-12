@@ -298,3 +298,12 @@ end
 function shq(s)
 	return "'" .. (tostring(s):gsub("'", "'\\''")) .. "'"
 end
+
+--- Escape a value for safe inclusion in a Ruby single-quoted string literal
+--- (backslashes first, then single quotes). Use for paths interpolated into
+--- `ruby -e` programs that run as root.
+function ruby_str(s)
+	s = tostring(s):gsub("\\", "\\\\")
+	s = s:gsub("'", "\\'")
+	return s
+end

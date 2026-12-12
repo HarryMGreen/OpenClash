@@ -332,7 +332,7 @@
 	XHR.poll(1, '<%=luci.dispatcher.build_url("admin", "services", "openclash", "startlog")%>', null, function(x, status) {
 	  if ( x && x.status == 200 ) {
 	  	if ( status.startlog.match("level=fatal") || status.startlog.indexOf("FTL [Config]") != "-1" ) {
-	    	XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "del_start_log")%>', null, function(x) {});
+	    	XHR.post('<%=luci.dispatcher.build_url("admin", "services", "openclash", "del_start_log")%>', null, function(x) {});
 			if ( status.startlog.match("level=fatal") ) {
 				alert('<%:OpenClash Start Failed%> :\n\n' + status.startlog.split('msg=')[1]);
 			}
@@ -456,7 +456,7 @@
 	function switch_rule_mode(value)
 	{
 		clearTimeout(s);
-		XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "switch_rule_mode")%>', {rule_mode: value}, function(x, status) {
+		XHR.post('<%=luci.dispatcher.build_url("admin", "services", "openclash", "switch_rule_mode")%>', {rule_mode: value}, function(x, status) {
 			if (x && x.status == 200) {
     		alert(' <%:Proxy Mode%>: ' + value + ' <%:switching succeeded!%>');
     		get_rule_mode();
@@ -496,7 +496,7 @@
 		var r = confirm("<%:Are you sure want to switch the running mode?%>")
     	if (r == true) {
     		clearTimeout(gr);
-			XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "switch_run_mode")%>', {run_mode: value}, function(x, status) {
+			XHR.post('<%=luci.dispatcher.build_url("admin", "services", "openclash", "switch_run_mode")%>', {run_mode: value}, function(x, status) {
 			if (x && x.status == 200) {
 				get_run_mode();
 			}
@@ -638,7 +638,7 @@
     {
         btn.disabled = true;
         btn.value    = '<%:Checking...%>';
-        XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "update_geoip")%>', null, function(x, status) {
+        XHR.post('<%=luci.dispatcher.build_url("admin", "services", "openclash", "update_geoip")%>', null, function(x, status) {
         if ( x && x.status == 200 ) {
            btn.disabled = false;
            btn.value    = '<%:Check GEOIP Data Update%>';
@@ -655,7 +655,7 @@
     {
         btn.disabled = true;
         btn.value    = '<%:Checking...%>';
-        XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "update_geosite")%>', null, function(x, status) {
+        XHR.post('<%=luci.dispatcher.build_url("admin", "services", "openclash", "update_geosite")%>', null, function(x, status) {
         if ( x && x.status == 200 ) {
            btn.disabled = false;
            btn.value    = '<%:Check GeoSite Data Update%>';
@@ -672,7 +672,7 @@
     {
 		btn.disabled = true;
 		btn.value    = '<%:Flushing...%> ';
-		XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash","flush_fakeip_cache")%>',
+		XHR.post('<%=luci.dispatcher.build_url("admin", "services", "openclash","flush_fakeip_cache")%>',
 			null,
 			function(x,status)
 			{
@@ -700,7 +700,7 @@
     {
         btn.disabled = true;
         btn.value    = '<%:Reloading...%>';
-        XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "reload_firewall")%>', null, function(x, status) {
+        XHR.post('<%=luci.dispatcher.build_url("admin", "services", "openclash", "reload_firewall")%>', null, function(x, status) {
         if ( x && x.status == 200 ) {
            btn.disabled = false;
            btn.value    = '<%:Reload Firewall Rules%>';
@@ -717,7 +717,7 @@
     {
         btn.disabled = true;
         btn.value    = '<%:Reloading...%>';
-        XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "close_all_connection")%>', null, function(x, status) {
+        XHR.post('<%=luci.dispatcher.build_url("admin", "services", "openclash", "close_all_connection")%>', null, function(x, status) {
         if ( x && x.status == 200 ) {
            btn.disabled = false;
            btn.value    = '<%:Close All Connections%>';

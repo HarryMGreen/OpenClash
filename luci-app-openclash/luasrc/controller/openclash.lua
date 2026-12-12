@@ -83,6 +83,18 @@ local function restricted_mode()
 	return uci:get("openclash", "config", "restricted_mode")
 end
 
+--- Enforce POST + session CSRF token on state-changing endpoints.
+--- The LuCI JS layer (XHR.post) attaches the session token automatically.
+local function check_csrf()
+	local token = luci.dispatcher.context.authtoken
+	if luci.http.getenv("REQUEST_METHOD") ~= "POST" or token == nil
+	   or luci.http.formvalue("token") ~= token then
+		luci.http.status(403, "Forbidden")
+		return false
+	end
+	return true
+end
+
 local function is_watchdog()
 	return process_status("openclash_watchdog.sh")
 end
@@ -181,6 +193,7 @@ local function historychecktime()
 end
 
 function action_flush_fakeip_cache()
+	if not check_csrf() then return end
 	local state = 0
 	if is_running() then
 		local daip = daip()
@@ -196,6 +209,7 @@ function action_flush_fakeip_cache()
 end
 
 function action_restore_config()
+	if not check_csrf() then return end
 	uci:set("openclash", "config", "enable", "0")
 	uci:commit("openclash")
 	luci.sys.call("/etc/init.d/openclash stop >/dev/null 2>&1")
@@ -209,6 +223,7 @@ function action_restore_config()
 end
 
 function action_remove_all_core()
+	if not check_csrf() then return end
 	luci.sys.call("rm -rf /etc/openclash/core/* >/dev/null 2>&1")
 end
 
@@ -233,6 +248,7 @@ local function config_path()
 end
 
 function action_switch_config()
+	if not check_csrf() then return end
 	local config_name = luci.http.formvalue("config_name")
 	if not fs.is_safe_name(config_name) then
 		luci.http.status(500, "Invalid Config Name")
@@ -266,6 +282,7 @@ function action_rule_mode()
 end
 
 function action_switch_rule_mode()
+	if not check_csrf() then return end
 	local mode, info
 	if is_running() then
 		local daip = daip()
@@ -305,6 +322,7 @@ function action_get_run_mode()
 end
 
 function action_switch_run_mode()
+	if not check_csrf() then return end
 	local mode, operation_mode
 	if is_running() then
 		mode = luci.http.formvalue("run_mode") or ""
@@ -349,6 +367,7 @@ function action_log_level()
 end
 
 function action_switch_log()
+	if not check_csrf() then return end
 	local level, info
 	if is_running() then
 		local daip = daip()
@@ -474,6 +493,7 @@ function action_op_mode()
 end
 
 function action_switch_mode()
+	if not check_csrf() then return end
 	local switch_mode = uci:get("openclash", "config", "operation_mode")
 	if switch_mode == "redir-host" then
 		uci:set("openclash", "config", "operation_mode", "fake-ip")
@@ -526,19 +546,23 @@ function action_start()
 end
 
 function action_close_all_connection()
+	if not check_csrf() then return end
 	return luci.sys.call("sh /usr/share/openclash/openclash_history_get.sh 'close_all_conection'")
 end
 
 function action_reload_firewall()
+	if not check_csrf() then return end
 	return luci.sys.call("/etc/init.d/openclash reload 'firewall'")
 end
 
 
 function action_update_geoip()
+	if not check_csrf() then return end
 	return luci.sys.call("/usr/share/openclash/openclash_ipdb.sh >/dev/null 2>&1")
 end
 
 function action_update_geosite()
+	if not check_csrf() then return end
 	return luci.sys.call("/usr/share/openclash/openclash_geosite.sh >/dev/null 2>&1")
 end
 
@@ -621,11 +645,13 @@ function action_refresh_log()
 end
 
 function action_del_log()
+	if not check_csrf() then return end
 	luci.sys.exec(": > /tmp/openclash.log")
 	return
 end
 
 function action_del_start_log()
+	if not check_csrf() then return end
 	luci.sys.exec(": > /tmp/openclash_start.log")
 	return
 end
@@ -671,6 +697,7 @@ function action_diag_dns()
 end
 
 function action_gen_debug_logs()
+	if not check_csrf() then return end
 	local gen_log = luci.sys.call("/usr/share/openclash/openclash_debug.sh")
 	if not gen_log then return end
 	local logfile = "/tmp/openclash_debug.log"
@@ -801,6 +828,7 @@ function ltn12_popen(command)
 end
 
 function create_file()
+	if not check_csrf() then return end
 	local file_name = luci.http.formvalue("filename")
 	local file_path = luci.http.formvalue("filepath")
 	if not fs.is_safe_name(file_name) or not fs.is_allowed_dir(file_path) then
@@ -820,6 +848,7 @@ function create_file()
 end
 
 function rename_file()
+	if not check_csrf() then return end
 	local new_file_name = luci.http.formvalue("new_file_name")
 	local file_path = luci.http.formvalue("file_path")
 	local old_file_name = luci.http.formvalue("file_name")
