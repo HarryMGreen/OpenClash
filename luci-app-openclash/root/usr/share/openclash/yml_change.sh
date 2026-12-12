@@ -313,6 +313,7 @@ yml_dns_get()
 
 config_load "openclash"
 config_foreach yml_auth_get "authentication"
+chmod 600 /tmp/yaml_openclash_auth 2>/dev/null
 yml_dns_custom "$enable_custom_dns" "$5" "$append_wan_dns" "${16}"
 
 #配置文件覆写部分

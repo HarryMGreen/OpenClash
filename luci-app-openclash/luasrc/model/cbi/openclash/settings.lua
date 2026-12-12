@@ -7,6 +7,7 @@ local UTIL = require "luci.util"
 local fs = require "luci.openclash"
 local uci = require "luci.model.uci".cursor()
 local json = require "luci.jsonc"
+local PCDATA = require("luci.xml").pcdata
 
 font_green = [[<b style=color:green>]]
 font_red = [[<b style=color:red>]]
@@ -20,7 +21,7 @@ local lan_ip = SYS.exec("uci -q get network.lan.ipaddr |awk -F '/' '{print $1}' 
 
 m = Map("openclash", translate("Global Settings(Will Modify The Config File Or Subscribe According To The Settings On This Page)"))
 m.pageaction = false
-m.description = translate("Note: To restore the default configuration, click:").." <a href='javascript:void(0)' onclick='javascript:XHR.post(\""..DISP.build_url("admin","services","openclash","restore").."\",null,function(){location.reload();})'>http://"..lan_ip.."/cgi-bin/luci/admin/services/openclash/restore</a>"..
+m.description = translate("Note: To restore the default configuration, click:").." <a href='javascript:void(0)' onclick='javascript:XHR.post(\""..DISP.build_url("admin","services","openclash","restore").."\",null,function(){location.reload();})'>http://"..PCDATA(lan_ip).."/cgi-bin/luci/admin/services/openclash/restore</a>"..
 "<br/>"..translate("Note: It is not recommended to enable IPv6 and related services for routing. Most of the network connection problems reported so far are related to it")..
 "<br/>"..font_green..translate("Note: Turning on secure DNS in the browser will cause abnormal shunting, please be careful to turn it off")..font_off..
 "<br/>"..font_green..translate("Note: Some software will modify the device HOSTS, which will cause abnormal shunt, please pay attention to check")..font_off..
@@ -143,7 +144,7 @@ switch_mode.template = "openclash/switch_mode"
 ---- General Settings
 o = s:taboption("settings", ListValue, "interface_name", font_red..bold_on..translate("Bind Network Interface")..bold_off..font_off)
 local de_int = SYS.exec("ip route |grep 'default' |awk '{print $5}' 2>/dev/null") or SYS.exec("/usr/share/openclash/openclash_get_network.lua 'dhcp'")
-o.description = translate("Default Interface Name:").." "..font_green..bold_on..de_int..bold_off..font_off..translate(",Try Enable If Network Loopback")
+o.description = translate("Default Interface Name:").." "..font_green..bold_on..PCDATA(de_int)..bold_off..font_off..translate(",Try Enable If Network Loopback")
 local interfaces = SYS.exec("ls -l /sys/class/net/ 2>/dev/null |awk '{print $9}' 2>/dev/null")
 for interface in string.gmatch(interfaces, "%S+") do
    o:value(interface)
@@ -858,7 +859,7 @@ o.title = translate("Dashboard Port")
 o.default = "9090"
 o.datatype = "port"
 o.rmempty = false
-o.description = translate("Dashboard Address Example:").." "..font_green..bold_on..lan_ip..':'..cn_port..'/ui/yacd'..'、'..lan_ip..':'..cn_port..'/ui/dashboard'..bold_off..font_off
+o.description = translate("Dashboard Address Example:").." "..font_green..bold_on..PCDATA(lan_ip)..':'..PCDATA(cn_port)..'/ui/yacd'..'、'..PCDATA(lan_ip)..':'..PCDATA(cn_port)..'/ui/dashboard'..bold_off..font_off
 
 o = s:taboption("dashboard", Value, "dashboard_password")
 o.title = translate("Dashboard Secret")

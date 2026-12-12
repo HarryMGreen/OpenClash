@@ -1,7 +1,9 @@
 <%+cbi/valueheader%>
 <script type="text/javascript">
 //<![CDATA[
-function import_new_file_name(btn, file_path, file_name) {
+function import_new_file_name(btn) {
+		var file_path = btn.getAttribute('data-file-path');
+		var file_name = btn.getAttribute('data-file-name');
 		var new_file_name = prompt("<%:Paste the new file name (including the extension) here:%>", "");
 		if (new_file_name == null || new_file_name == "") {
 			return false;
@@ -19,5 +21,5 @@ function import_new_file_name(btn, file_path, file_name) {
 	}
 	//]]>
 </script>
-<input type="button" class="btn cbi-button cbi-button-reset" value="<%:Rename%>" onclick="return import_new_file_name(this, '<%=self.option%>', '<%=self.value%>')" />
+<input type="button" class="btn cbi-button cbi-button-reset" value="<%:Rename%>" data-file-path="<%=pcdata(self.option)%>" data-file-name="<%=pcdata(self.value)%>" onclick="return import_new_file_name(this)" />
 <%+cbi/valuefooter%>

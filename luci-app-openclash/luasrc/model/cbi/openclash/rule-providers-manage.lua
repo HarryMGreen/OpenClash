@@ -37,15 +37,14 @@ o.write = function()
   HTTP.redirect(DISP.build_url("admin", "services", "openclash", "rule-providers-settings"))
 end
 
-if not NXFS.access("/tmp/rule_providers_name") then
-   SYS.call("awk -v d=',' -F ',' '{print $4d$5}' /usr/share/openclash/res/rule_providers.list > /tmp/rule_providers_name 2>/dev/null")
-end
-file = io.open("/tmp/rule_providers_name", "r");
+-- Read the rule catalog directly from the root-owned list file. The previous
+-- world-writable /tmp cache could be pre-created by a local process, injecting
+-- lines that flow into shell commands and unlink paths during page rendering.
+local catalog = SYS.exec("awk -v d=',' -F ',' '{print $4d$5}' /usr/share/openclash/res/rule_providers.list 2>/dev/null") or ""
 
 ---- Rules List
 local e={},o,t
-if NXFS.access("/tmp/rule_providers_name") then
-for o in file:lines() do
+for o in catalog:gmatch("[^\n]+") do
 table.insert(e,o)
 end
 for t,o in ipairs(e) do
@@ -74,8 +73,6 @@ else
 end
 e[t].remove=0
 end
-end
-file:close()
 
 form=SimpleForm("filelist")
 form.reset=false

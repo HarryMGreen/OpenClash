@@ -81,6 +81,7 @@ dns_re()
 }
 
 echo "OpenClash 调试日志" > "$DEBUG_LOG"
+chmod 600 "$DEBUG_LOG" 2>/dev/null
 cat >> "$DEBUG_LOG" <<-EOF
 
 生成时间: $LOGTIME

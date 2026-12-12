@@ -3,6 +3,7 @@ local m, s, o
 local openclash = "openclash"
 local uci = luci.model.uci.cursor()
 local fs = require "luci.openclash"
+local PCDATA = require("luci.xml").pcdata
 local sys = require "luci.sys"
 local sid = arg[1]
 
@@ -371,7 +372,7 @@ o:depends("rule_name", "lhie1")
 o:depends("rule_name", "ConnersHua")
 o:depends("rule_name", "ConnersHua_return")
 o.rmempty = true
-o.description = translate("Choose Proxy Groups, Base On Your Config File").." ( "..font_green..bold_on..filename..bold_off..font_off.." )"
+o.description = translate("Choose Proxy Groups, Base On Your Config File").." ( "..font_green..bold_on..PCDATA(filename)..bold_off..font_off.." )"
 for groupname in string.gmatch(groupnames, "([^'##\n']+)##") do
   if groupname ~= nil and groupname ~= "" then
     o:value(groupname)

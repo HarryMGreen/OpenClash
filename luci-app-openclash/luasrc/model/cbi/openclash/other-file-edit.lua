@@ -14,11 +14,17 @@ if not fs.isfile(file_path) and file_path ~= "" then
 end
 
 --re-get file path to save
-if NXFS.readfile(edit_file_name) ~= file_path and fs.isfile(file_path) then
+local saved_path = NXFS.readfile(edit_file_name)
+if saved_path ~= file_path and fs.isfile(file_path) then
 	NXFS.writefile(edit_file_name, file_path)
 else
-	if not fs.isfile(file_path) and fs.isfile(edit_file_name) then
-		file_path = NXFS.readfile(edit_file_name)
+	if not fs.isfile(file_path) and saved_path then
+		-- Only accept a restored path under the directories this editor
+		-- legitimately manages; the temp file is world-writable and could
+		-- otherwise redirect reads/writes to arbitrary locations
+		if fs.isfile(saved_path) and saved_path:match("^/etc/openclash/(config|rule_provider|game_rules|proxy_provider)/") then
+			file_path = saved_path
+		end
 		fs.unlink(edit_file_name)
 	end
 end

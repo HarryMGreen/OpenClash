@@ -39,20 +39,38 @@ del_lock() {
    rm -rf "$LOCK_FILE"
 }
 
+# Validate crontab time fields (day: 0-23, week: * or 0-6) so uci values
+# cannot inject arbitrary commands into the root crontab
+cron_day_ok() {
+   echo "$1" | grep -qE '^([0-9]|1[0-9]|2[0-3])$'
+}
+
+cron_week_ok() {
+   echo "$1" | grep -qE '^(\*|[0-6])$'
+}
+
+add_cron_line() {
+   if cron_day_ok "$1" && cron_week_ok "$2"; then
+      echo "0 $1 * * $2 $3" >> $CRON_FILE
+   else
+      LOG_OUT "Warning: Invalid scheduled time fields, crontab entry skipped"
+   fi
+}
+
 add_cron()
 {
    [ "$(tail -n1 /etc/crontabs/root | wc -l)" -eq 0 ] && [ -n "$(cat /etc/crontabs/root 2>/dev/null)" ] && echo >> /etc/crontabs/root
    [ -z "$(grep "openclash_ipdb.sh" "$CRON_FILE" 2>/dev/null)" ] && {
-      [ "$(uci -q get openclash.config.geo_auto_update)" -eq 1 ] && echo "0 $(uci -q get openclash.config.geo_update_day_time) * * $(uci -q get openclash.config.geo_update_week_time) /usr/share/openclash/openclash_ipdb.sh" >> $CRON_FILE
+      [ "$(uci -q get openclash.config.geo_auto_update)" -eq 1 ] && add_cron_line "$(uci -q get openclash.config.geo_update_day_time)" "$(uci -q get openclash.config.geo_update_week_time)" "/usr/share/openclash/openclash_ipdb.sh"
    }
    [ -z "$(grep "openclash_geosite.sh" "$CRON_FILE" 2>/dev/null)" ] && {
-      [ "$(uci -q get openclash.config.geosite_auto_update)" -eq 1 ] && echo "0 $(uci -q get openclash.config.geosite_update_day_time) * * $(uci -q get openclash.config.geosite_update_week_time) /usr/share/openclash/openclash_geosite.sh" >> $CRON_FILE
+      [ "$(uci -q get openclash.config.geosite_auto_update)" -eq 1 ] && add_cron_line "$(uci -q get openclash.config.geosite_update_day_time)" "$(uci -q get openclash.config.geosite_update_week_time)" "/usr/share/openclash/openclash_geosite.sh"
    }
    [ -z "$(grep "openclash_geoip.sh" "$CRON_FILE" 2>/dev/null)" ] && {
-      [ "$(uci -q get openclash.config.geoip_auto_update)" -eq 1 ] && echo "0 $(uci -q get openclash.config.geoip_update_day_time) * * $(uci -q get openclash.config.geoip_update_week_time) /usr/share/openclash/openclash_geoip.sh" >> $CRON_FILE
+      [ "$(uci -q get openclash.config.geoip_auto_update)" -eq 1 ] && add_cron_line "$(uci -q get openclash.config.geoip_update_day_time)" "$(uci -q get openclash.config.geoip_update_week_time)" "/usr/share/openclash/openclash_geoip.sh"
    }
    [ -z "$(grep "/etc/init.d/openclash" "$CRON_FILE" 2>/dev/null)" ] && {
-      [ "$(uci -q get openclash.config.auto_restart)" -eq 1 ] && echo "0 $(uci -q get openclash.config.auto_restart_day_time) * * $(uci -q get openclash.config.auto_restart_week_time) /etc/init.d/openclash restart 2>/dev/null" >> $CRON_FILE
+      [ "$(uci -q get openclash.config.auto_restart)" -eq 1 ] && add_cron_line "$(uci -q get openclash.config.auto_restart_day_time)" "$(uci -q get openclash.config.auto_restart_week_time)" "/etc/init.d/openclash restart 2>/dev/null"
    }
    crontab $CRON_FILE
    [ "$(unify_ps_status "openclash_watchdog.sh")" -eq 0 ] && nohup /usr/share/openclash/openclash_watchdog.sh &
@@ -1374,8 +1392,26 @@ if [ -n "$FW4" ]; then
             #nft delete rule inet fw4 input $(nft -a list chain inet fw4 input |grep "@localnetwork" |awk -F '# ' '{print$2}')
             nft insert rule inet fw4 input position 0 iifname "$wan_int" ip saddr != @localnetwork counter jump openclash_wan_input 2>/dev/null
          done
-         nft add rule inet fw4 openclash_wan_input udp dport {$proxy_port,$tproxy_port,$cn_port,$http_port,$socks_port,$mixed_port,$dns_port} counter reject
-         nft add rule inet fw4 openclash_wan_input tcp dport {$proxy_port,$tproxy_port,$cn_port,$http_port,$socks_port,$mixed_port,$dns_port} counter reject
+         # Validate port numbers before building the nft set rule: uci values
+         # are not type-checked, and an unquoted expansion could inject tokens
+         # into the rule (e.g. turning the WAN reject into an accept)
+         oc_wan_ports=""
+         for oc_p in "$proxy_port" "$tproxy_port" "$cn_port" "$http_port" "$socks_port" "$mixed_port" "$dns_port"; do
+            case "$oc_p" in
+               ''|*[!0-9]*) LOG_OUT "Warning: Invalid port value skipped in WAN reject rule" ;;
+               *) if [ "$oc_p" -ge 1 ] && [ "$oc_p" -le 65535 ]; then
+                     oc_wan_ports="$oc_wan_ports${oc_wan_ports:+,}$oc_p"
+                  else
+                     LOG_OUT "Warning: Port out of range skipped in WAN reject rule"
+                  fi ;;
+            esac
+         done
+         if [ -n "$oc_wan_ports" ]; then
+            nft add rule inet fw4 openclash_wan_input udp dport {$oc_wan_ports} counter reject
+            nft add rule inet fw4 openclash_wan_input tcp dport {$oc_wan_ports} counter reject
+         else
+            LOG_OUT "Warning: No valid ports configured, WAN reject rule skipped"
+         fi
       fi
    fi
 
@@ -2862,6 +2898,7 @@ restart()
 {
    [ -f "$LOCK_FILE" ] && LOG_OUT "Warning: Multiple Restart Scripts Running, Exit..." && SLOG_CLEAN && exit 0
    mkdir -p /tmp/lock
+   chmod 700 /tmp/lock
    touch $LOCK_FILE
    set_lock
    stop

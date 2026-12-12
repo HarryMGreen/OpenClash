@@ -5,6 +5,7 @@ local HTTP = require "luci.http"
 local DISP = require "luci.dispatcher"
 local UTIL = require "luci.util"
 local fs = require "luci.openclash"
+local PCDATA = require("luci.xml").pcdata
 local uci = require("luci.model.uci").cursor()
 local CHIF = "0"
 
@@ -410,7 +411,7 @@ if not conf_name then conf_name = "config.yaml"  end
 local sconf = "/etc/openclash/"..conf_name
 
 sev = s:option(TextValue, "user")
-sev.description = align_mid..translate("Modify Your Config file:").." "..font_green..bold_on..conf_name..bold_off..font_off.." "..translate("Here, Except The Settings That Were Taken Over")..align_mid_off
+sev.description = align_mid..translate("Modify Your Config file:").." "..font_green..bold_on..PCDATA(conf_name)..bold_off..font_off.." "..translate("Here, Except The Settings That Were Taken Over")..align_mid_off
 sev.rows = 40
 sev.wrap = "off"
 sev.cfgvalue = function(self, section)
