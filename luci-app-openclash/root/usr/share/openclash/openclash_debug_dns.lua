@@ -4,6 +4,7 @@ require "nixio"
 require "luci.util"
 require "luci.sys"
 local uci = require("luci.model.uci").cursor()
+local fs = require "luci.openclash"
 local json = require "luci.jsonc"
 local datatype = require "luci.cbi.datatypes"
 local addr = arg[1]
@@ -21,7 +22,7 @@ local function debug_dns()
 	local passwd = uci:get("openclash", "config", "dashboard_password") or ""
 
 	if datatype.hostname(addr) and ip and port then
-		info = luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://"%s":"%s"/dns/query?name="%s"', passwd, ip, port, addr))
+		info = luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://%s:%s/dns/query?name="%s"', fs.shq(passwd), fs.shq(ip), fs.shq(port), addr))
 		if info then
 			info = json.parse(info)
 		end

@@ -70,7 +70,7 @@ o.template = "openclash/upload"
 um = sul:option(DummyValue, "", nil)
 um.template = "openclash/dvalue"
 
-local dir, fd, clash
+local dir, fd, clash, upfile
 clash = "/etc/openclash/clash"
 dir = "/etc/openclash/config/"
 bakck_dir="/etc/openclash/backup"
@@ -88,17 +88,26 @@ HTTP.setfilehandler(
 		if not fd then
 			if not meta then return end
 
+			-- Sanitize the uploaded file name: basename only, strict charset
+			-- (blocks path traversal and shell metacharacters)
+			upfile = tostring(meta.file or ""):match("([^/\\]+)$") or ""
+			if not fs.is_safe_name(upfile) then
+				upfile = nil
+				um.value = translate("upload file error.")
+				return
+			end
+
 			if fp == "config" then
-				if meta and chunk then fd = nixio.open(dir .. meta.file, "w") end
+				if meta and chunk then fd = nixio.open(dir .. upfile, "w") end
 			elseif fp == "proxy-provider" then
-				if meta and chunk then fd = nixio.open(proxy_pro_dir .. meta.file, "w") end
+				if meta and chunk then fd = nixio.open(proxy_pro_dir .. upfile, "w") end
 			elseif fp == "rule-provider" then
-				if meta and chunk then fd = nixio.open(rule_pro_dir .. meta.file, "w") end
+				if meta and chunk then fd = nixio.open(rule_pro_dir .. upfile, "w") end
 			elseif fp == "clash" or fp == "clash_tun" or fp == "clash_meta" then
 				create_core_dir=fs.mkdir(core_dir)
-				if meta and chunk then fd = nixio.open(core_dir .. meta.file, "w") end
+				if meta and chunk then fd = nixio.open(core_dir .. upfile, "w") end
 			elseif fp == "backup-file" then
-				if meta and chunk then fd = nixio.open(backup_dir .. meta.file, "w") end
+				if meta and chunk then fd = nixio.open(backup_dir .. upfile, "w") end
 			end
 
 			if not fd then
@@ -114,15 +123,15 @@ HTTP.setfilehandler(
 			fd = nil
 			if fp == "config" then
 				CHIF = "1"
-				if IsYamlFile(meta.file) then
-					local yamlbackup="/etc/openclash/backup/" .. meta.file
-					local c=fs.copy(dir .. meta.file,yamlbackup)
-					default_config_set(meta.file)
+				if IsYamlFile(upfile) then
+					local yamlbackup="/etc/openclash/backup/" .. upfile
+					local c=fs.copy(dir .. upfile,yamlbackup)
+					default_config_set(upfile)
 				end
-				if IsYmlFile(meta.file) then
-					local ymlname=string.lower(string.sub(meta.file,0,-5))
+				if IsYmlFile(upfile) then
+					local ymlname=string.lower(string.sub(upfile,0,-5))
 					local ymlbackup="/etc/openclash/backup/".. ymlname .. ".yaml"
-					local c=fs.rename(dir .. meta.file,"/etc/openclash/config/".. ymlname .. ".yaml")
+					local c=fs.rename(dir .. upfile,"/etc/openclash/config/".. ymlname .. ".yaml")
 					local c=fs.copy("/etc/openclash/config/".. ymlname .. ".yaml",ymlbackup)
 					local yamlname=ymlname .. ".yaml"
 					default_config_set(yamlname)
@@ -133,12 +142,12 @@ HTTP.setfilehandler(
 			elseif fp == "rule-provider" then
 				um.value = translate("File saved to") .. ' "/etc/openclash/rule_provider/"'
 			elseif fp == "clash" or fp == "clash_tun" or fp == "clash_meta" then
-				if string.lower(string.sub(meta.file, -7, -1)) == ".tar.gz" then
-					os.execute(string.format("tar -C '/etc/openclash/core/core' -xzf %s >/dev/null 2>&1", (core_dir .. meta.file)))
-					fs.unlink(core_dir .. meta.file)
+				if string.lower(string.sub(upfile, -7, -1)) == ".tar.gz" then
+					os.execute(string.format("tar -C '/etc/openclash/core/core' -xzf '%s' >/dev/null 2>&1", (core_dir .. upfile)))
+					fs.unlink(core_dir .. upfile)
 					os.execute(string.format("mv $(echo \"/etc/openclash/core/core/$(ls /etc/openclash/core/core/)\") '/etc/openclash/core/%s' >/dev/null 2>&1", fp))
-				elseif string.lower(string.sub(meta.file, -3, -1)) == ".gz" then
-					os.execute(string.format("mv %s '/etc/openclash/core/%s.gz' >/dev/null 2>&1", (core_dir .. meta.file), fp))
+				elseif string.lower(string.sub(upfile, -3, -1)) == ".gz" then
+					os.execute(string.format("mv '%s' '/etc/openclash/core/%s.gz' >/dev/null 2>&1", (core_dir .. upfile), fp))
 					os.execute("gzip -fd '/etc/openclash/core/%s.gz' >/dev/null 2>&1" %fp)
 					fs.unlink("/etc/openclash/core/%s.gz" %fp)
 				else
@@ -148,9 +157,9 @@ HTTP.setfilehandler(
 				os.execute("rm -rf %s >/dev/null 2>&1" %core_dir)
 				um.value = translate("File saved to") .. ' "/etc/openclash/core/"'
 			elseif fp == "backup-file" then
-				os.execute("tar -C '/etc/openclash/' -xzf %s >/dev/null 2>&1" % (backup_dir .. meta.file))
+				os.execute("tar -C '/etc/openclash/' -xzf '%s' >/dev/null 2>&1" % (backup_dir .. upfile))
 				os.execute("mv /etc/openclash/openclash /etc/config/openclash >/dev/null 2>&1")
-				fs.unlink(backup_dir .. meta.file)
+				fs.unlink(backup_dir .. upfile)
 				um.value = translate("Backup File Restore Successful!")
 			end
 			fs.unlink("/tmp/Proxy_Group")

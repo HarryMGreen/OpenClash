@@ -187,7 +187,7 @@ function action_flush_fakeip_cache()
 		local dase = dase() or ""
 		local cn_port = cn_port()
 		if not daip or not cn_port then return end
-  	state = luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XPOST http://"%s":"%s"/cache/fakeip/flush', dase, daip, cn_port))
+  	state = luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XPOST http://%s:%s/cache/fakeip/flush', fs.shq(dase), fs.shq(daip), fs.shq(cn_port)))
   end
   luci.http.prepare_content("application/json")
 	luci.http.write_json({
@@ -233,7 +233,12 @@ local function config_path()
 end
 
 function action_switch_config()
-	uci:set("openclash", "config", "config_path", "/etc/openclash/config/"..luci.http.formvalue("config_name"))
+	local config_name = luci.http.formvalue("config_name")
+	if not fs.is_safe_name(config_name) then
+		luci.http.status(500, "Invalid Config Name")
+		return
+	end
+	uci:set("openclash", "config", "config_path", "/etc/openclash/config/"..config_name)
 	uci:commit("openclash")
 end
 
@@ -246,7 +251,7 @@ function action_rule_mode()
 		local cn_port = cn_port()
 		core_type = uci:get("openclash", "config", "core_type") or "Dev"
 		if not daip or not cn_port then return end
-		info = json.parse(luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://"%s":"%s"/configs', dase, daip, cn_port)))
+		info = json.parse(luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://%s:%s/configs', fs.shq(dase), fs.shq(daip), fs.shq(cn_port))))
 		if info then
 			mode = info["mode"]
 		else
@@ -266,11 +271,13 @@ function action_switch_rule_mode()
 		local daip = daip()
 		local dase = dase() or ""
 		local cn_port = cn_port()
-		local core_type = uci:get("openclash", "config", "core_type") or "Dev"
 		mode = luci.http.formvalue("rule_mode")
-		if mode == script and core_type ~= "TUN" then luci.http.status(500, "Switch Faild") return end
+		if not mode or not mode:match("^(rule|global|direct|script)$") then
+			luci.http.status(500, "Switch Faild")
+			return
+		end
 		if not daip or not cn_port then luci.http.status(500, "Switch Faild") return end
-		info = luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XPATCH http://"%s":"%s"/configs -d \'{\"mode\": \"%s\"}\'', dase, daip, cn_port, mode))
+		info = luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XPATCH http://%s:%s/configs -d \'{\"mode\": \"%s\"}\'', fs.shq(dase), fs.shq(daip), fs.shq(cn_port), mode))
 		if info ~= "" then
 			luci.http.status(500, "Switch Faild")
 		end
@@ -300,7 +307,11 @@ end
 function action_switch_run_mode()
 	local mode, operation_mode
 	if is_running() then
-		mode = luci.http.formvalue("run_mode")
+		mode = luci.http.formvalue("run_mode") or ""
+		if mode ~= "" and mode ~= "-tun" and mode ~= "-mix" then
+			luci.http.status(500, "Switch Faild")
+			return
+		end
 		operation_mode = uci:get("openclash", "config", "operation_mode")
 		if operation_mode == "redir-host" then
 			uci:set("openclash", "config", "en_mode", "redir-host"..mode)
@@ -322,7 +333,7 @@ function action_log_level()
 		local dase = dase() or ""
 		local cn_port = cn_port()
 		if not daip or not cn_port then return end
-		info = json.parse(luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://"%s":"%s"/configs', dase, daip, cn_port)))
+		info = json.parse(luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://%s:%s/configs', fs.shq(dase), fs.shq(daip), fs.shq(cn_port))))
 		if info then
 			level = info["log-level"]
 		else
@@ -344,8 +355,12 @@ function action_switch_log()
 		local dase = dase() or ""
 		local cn_port = cn_port()
 		level = luci.http.formvalue("log_level")
+		if not level or not level:match("^(silent|error|warning|info|debug)$") then
+			luci.http.status(500, "Switch Faild")
+			return
+		end
 		if not daip or not cn_port then luci.http.status(500, "Switch Faild") return end
-		info = luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XPATCH http://"%s":"%s"/configs -d \'{\"log-level\": \"%s\"}\'', dase, daip, cn_port, level))
+		info = luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XPATCH http://%s:%s/configs -d \'{\"log-level\": \"%s\"}\'', fs.shq(dase), fs.shq(daip), fs.shq(cn_port), level))
 		if info ~= "" then
 			luci.http.status(500, "Switch Faild")
 		end
@@ -403,8 +418,8 @@ function action_toolbar_show()
 		local dase = dase() or ""
 		local cn_port = cn_port()
 		if not daip or not cn_port then return end
-		traffic = json.parse(luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://"%s":"%s"/traffic', dase, daip, cn_port)))
-		connections = json.parse(luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://"%s":"%s"/connections', dase, daip, cn_port)))
+		traffic = json.parse(luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://%s:%s/traffic', fs.shq(dase), fs.shq(daip), fs.shq(cn_port))))
+		connections = json.parse(luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://%s:%s/connections', fs.shq(dase), fs.shq(daip), fs.shq(cn_port))))
 		if traffic and connections then
 			connection = #(connections.connections)
 			up = s(traffic.up)
@@ -787,9 +802,18 @@ end
 
 function create_file()
 	local file_name = luci.http.formvalue("filename")
-	local file_path = luci.http.formvalue("filepath")..file_name
-	fs.writefile(file_path, "")
-	if not fs.isfile(file_path) then
+	local file_path = luci.http.formvalue("filepath")
+	if not fs.is_safe_name(file_name) or not fs.is_allowed_dir(file_path) then
+		luci.http.status(500, "Create File Faild")
+		return
+	end
+	local target = file_path .. file_name
+	if fs.access(target) then
+		luci.http.status(500, "File Already Exists")
+		return
+	end
+	fs.writefile(target, "")
+	if not fs.isfile(target) then
 		luci.http.status(500, "Create File Faild")
 	end
 	return
@@ -799,8 +823,16 @@ function rename_file()
 	local new_file_name = luci.http.formvalue("new_file_name")
 	local file_path = luci.http.formvalue("file_path")
 	local old_file_name = luci.http.formvalue("file_name")
+	if not fs.is_safe_name(new_file_name) or not fs.is_safe_name(old_file_name) or not fs.is_allowed_dir(file_path) then
+		luci.http.status(500, "Rename File Faild")
+		return
+	end
 	local old_file_path = file_path .. old_file_name
 	local new_file_path = file_path .. new_file_name
+	if new_file_path ~= old_file_path and fs.access(new_file_path) then
+		luci.http.status(500, "Rename File Faild")
+		return
+	end
 	local old_run_file_path = "/etc/openclash/" .. old_file_name
 	local new_run_file_path = "/etc/openclash/" .. new_file_name
 	local old_backup_file_path = "/etc/openclash/backup/" .. old_file_name

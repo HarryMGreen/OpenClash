@@ -262,3 +262,39 @@ function filesize(e)
 	until(e<=1024)
 	return string.format("%.1f",e)..a[t]
 end
+
+--- Validate a user-supplied file name for safe use in paths and shell commands.
+--- The first byte must be alphanumeric (blocks ".." and hidden files); remaining
+--- bytes are limited to [A-Za-z0-9._-()], parentheses and UTF-8 (>=128) bytes.
+--- Blocks path traversal, quotes, shell metacharacters, spaces, control chars.
+function is_safe_name(name)
+	if type(name) ~= "string" or #name < 1 or #name > 128 then return false end
+	-- reject names starting with "." or "-" (blocks "..", hidden files, option-like names)
+	local c1 = name:sub(1, 1)
+	if c1 == "." or c1 == "-" then return false end
+	for i = 1, #name do
+		local c = name:sub(i, i)
+		if not (c:match("^[%w%.%-%_%(%)]$") or c:byte() >= 128) then
+			return false
+		end
+	end
+	return true
+end
+
+--- Allowlist of directories that file create/rename operations may target.
+local allowed_dirs = {
+	["/etc/openclash/config/"] = true,
+	["/etc/openclash/game_rules/"] = true,
+	["/etc/openclash/rule_provider/"] = true,
+	["/etc/openclash/proxy_provider/"] = true,
+}
+
+--- Test a directory path against the allowlist (must match exactly).
+function is_allowed_dir(dir)
+	return type(dir) == "string" and allowed_dirs[dir] == true
+end
+
+--- Single-quote-escape a value for safe inclusion in sh -c command strings.
+function shq(s)
+	return "'" .. (tostring(s):gsub("'", "'\\''")) .. "'"
+end

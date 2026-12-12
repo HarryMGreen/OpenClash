@@ -31,7 +31,7 @@ local function debug_getcon()
 	local port = uci:get("openclash", "config", "cn_port")
 	local passwd = uci:get("openclash", "config", "dashboard_password") or ""
 	if ip and port then
-		info = luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://"%s":"%s"/connections', passwd, ip, port))
+		info = luci.sys.exec(string.format('curl -sL -m 3 -H "Content-Type: application/json" -H "Authorization: Bearer %s" -XGET http://%s:%s/connections', fs.shq(passwd), fs.shq(ip), fs.shq(port)))
 		if info then
 			info = json.parse(info)
 		end
@@ -43,7 +43,14 @@ local function debug_getcon()
 					host = info.connections[i].metadata.host
 				end
 				if not addr then
-					luci.sys.exec(string.format('echo "%s. SourceIP:【%s】 - Host:【%s】 - DestinationIP:【%s】 - Network:【%s】 - RulePayload:【%s】 - Lastchain:【%s】" >> /tmp/openclash_debug.log', i, (info.connections[i].metadata.sourceIP), host, (info.connections[i].metadata.destinationIP), (info.connections[i].metadata.network), (info.connections[i].rulePayload),(info.connections[i].chains[1])))
+					-- Append connection metadata directly to the log file; the
+					-- previous shell echo allowed command injection via remote-
+					-- controlled connection values (SNI/Host, rulePayload, chains)
+					local dbg = io.open("/tmp/openclash_debug.log", "a")
+					if dbg then
+						dbg:write(string.format("%s. SourceIP:【%s】 - Host:【%s】 - DestinationIP:【%s】 - Network:【%s】 - RulePayload:【%s】 - Lastchain:【%s】\n", i, (info.connections[i].metadata.sourceIP), host, (info.connections[i].metadata.destinationIP), (info.connections[i].metadata.network), (info.connections[i].rulePayload),(info.connections[i].chains[1])))
+						dbg:close()
+					end
 				elseif addr == "netflix-nflxvideo" then
 					if string.match(host, "nflxvideo.net") or string.match(host, "amazonaws.com") then
 						print(host)
