@@ -18,7 +18,6 @@ uci -q commit openclash
 set_lock
 
 enable_custom_dns=$(uci -q get openclash.config.enable_custom_dns)
-rule_source=$(uci -q get openclash.config.rule_source)
 enable_custom_clash_rules=$(uci -q get openclash.config.enable_custom_clash_rules) 
 ipv6_enable=$(uci -q get openclash.config.ipv6_enable)
 ipv6_dns=$(uci -q get openclash.config.ipv6_dns)
@@ -270,12 +269,6 @@ IPV6-DNS解析: $(ts_cf "$ipv6_dns")
 #启动异常时建议关闭此项后重试
 混合节点: $(ts_cf "$mix_proxies")
 保留配置: $(ts_cf "$servers_update")
-EOF
-
-cat >> "$DEBUG_LOG" <<-EOF
-
-#启动异常时建议关闭此项后重试
-第三方规则: $(ts_cf "$rule_source")
 EOF
 
 

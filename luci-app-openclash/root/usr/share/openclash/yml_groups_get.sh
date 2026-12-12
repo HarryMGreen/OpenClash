@@ -112,17 +112,6 @@ cfg_delete()
 	       fi
 	    fi
 	 done
-#删除启用的代理集
-   provider_num=$(grep "^config proxy-provider$" "$CFG_FILE" 2>/dev/null |wc -l)
-   for ((i=$provider_num;i>=0;i--))
-	 do
-	    if [ "$(uci get openclash.@proxy-provider["$i"].config 2>/dev/null)" = "$CONFIG_NAME" ] || [ "$(uci get openclash.@proxy-provider["$i"].config 2>/dev/null)" = "all" ]; then
-	       if [ "$(uci get openclash.@proxy-provider["$i"].enabled)" = "1" ] && [ "$(uci get openclash.@proxy-provider["$i"].manual)" = "0" ]; then
-	          uci delete openclash.@proxy-provider["$i"] 2>/dev/null
-	          uci commit openclash
-	       fi
-	    fi
-	 done
 }
 
 config_load "openclash"

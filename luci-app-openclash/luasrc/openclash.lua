@@ -285,9 +285,6 @@ end
 --- Allowlist of directories that file create/rename operations may target.
 local allowed_dirs = {
 	["/etc/openclash/config/"] = true,
-	["/etc/openclash/game_rules/"] = true,
-	["/etc/openclash/rule_provider/"] = true,
-	["/etc/openclash/proxy_provider/"] = true,
 }
 
 --- Test a directory path against the allowlist (must match exactly).

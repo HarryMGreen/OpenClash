@@ -75,13 +75,9 @@ local dir, fd, clash, upfile
 clash = "/etc/openclash/clash"
 dir = "/etc/openclash/config/"
 bakck_dir="/etc/openclash/backup"
-proxy_pro_dir="/etc/openclash/proxy_provider/"
-rule_pro_dir="/etc/openclash/rule_provider/"
 core_dir="/etc/openclash/core/core/"
 backup_dir="/tmp/"
 create_bakck_dir=fs.mkdir(bakck_dir)
-create_proxy_pro_dir=fs.mkdir(proxy_pro_dir)
-create_rule_pro_dir=fs.mkdir(rule_pro_dir)
 
 HTTP.setfilehandler(
 	function(meta, chunk, eof)
@@ -100,10 +96,6 @@ HTTP.setfilehandler(
 
 			if fp == "config" then
 				if meta and chunk then fd = nixio.open(dir .. upfile, "w") end
-			elseif fp == "proxy-provider" then
-				if meta and chunk then fd = nixio.open(proxy_pro_dir .. upfile, "w") end
-			elseif fp == "rule-provider" then
-				if meta and chunk then fd = nixio.open(rule_pro_dir .. upfile, "w") end
 			elseif fp == "clash" or fp == "clash_tun" or fp == "clash_meta" then
 				create_core_dir=fs.mkdir(core_dir)
 				if meta and chunk then fd = nixio.open(core_dir .. upfile, "w") end
@@ -138,10 +130,6 @@ HTTP.setfilehandler(
 					default_config_set(yamlname)
 				end
 				um.value = translate("File saved to") .. ' "/etc/openclash/config/"'
-			elseif fp == "proxy-provider" then
-				um.value = translate("File saved to") .. ' "/etc/openclash/proxy_provider/"'
-			elseif fp == "rule-provider" then
-				um.value = translate("File saved to") .. ' "/etc/openclash/rule_provider/"'
 			elseif fp == "clash" or fp == "clash_tun" or fp == "clash_meta" then
 				if string.lower(string.sub(upfile, -7, -1)) == ".tar.gz" then
 					os.execute(string.format("tar -C '/etc/openclash/core/core' -xzf '%s' >/dev/null 2>&1", (core_dir .. upfile)))
@@ -357,37 +345,6 @@ btnrm.write=function(a,t)
 	default_config_set(fs.basename(e[t].name))
 	if a then table.remove(e,t)end
 	HTTP.redirect(DISP.build_url("admin", "services", "openclash","config"))
-end
-
-p = SimpleForm("provider_file_manage",translate("Provider File Manage"))
-p.reset = false
-p.submit = false
-
-local provider_manage = {
-    {proxy_mg, rule_mg, game_mg}
-}
-
-promg = p:section(Table, provider_manage)
-
-o = promg:option(Button, "proxy_mg", " ")
-o.inputtitle = translate("Proxy Provider File List")
-o.inputstyle = "reload"
-o.write = function()
-  HTTP.redirect(DISP.build_url("admin", "services", "openclash", "proxy-provider-file-manage"))
-end
-
-o = promg:option(Button, "rule_mg", " ")
-o.inputtitle = translate("Rule Providers File List")
-o.inputstyle = "reload"
-o.write = function()
-  HTTP.redirect(DISP.build_url("admin", "services", "openclash", "rule-providers-file-manage"))
-end
-
-o = promg:option(Button, "game_mg", " ")
-o.inputtitle = translate("Game Rules File List")
-o.inputstyle = "reload"
-o.write = function()
-  HTTP.redirect(DISP.build_url("admin", "services", "openclash", "game-rules-file-manage"))
 end
 
 m = SimpleForm("openclash",translate("Config File Edit"))

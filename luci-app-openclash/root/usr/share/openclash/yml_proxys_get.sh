@@ -58,21 +58,16 @@ elif [ ! -s "$CONFIG_FILE" ] && [ -s "$BACKUP_FILE" ]; then
 fi
 
 #提取节点部分
-proxy_hash=$(ruby_read "$CONFIG_FILE" ".select {|x| 'proxies' == x or 'proxy-providers' == x}")
+proxy_hash=$(ruby_read "$CONFIG_FILE" ".select {|x| 'proxies' == x}")
 
 CFG_FILE="/etc/config/openclash"
 match_servers="/tmp/match_servers.list"
-match_provider="/tmp/match_provider.list"
 servers_update=$(uci get openclash.config.servers_update 2>/dev/null)
 servers_if_update=$(uci get openclash.config.servers_if_update 2>/dev/null)
 
 #proxy
 num=$(ruby_read_hash "$proxy_hash" "['proxies'].count")
 count=0
-
-#provider
-provider_num=$(ruby_read_hash "$proxy_hash" "['proxy-providers'].count")
-provider_count=0
 
 #group
 group_hash=$(ruby_read "$CONFIG_FILE" ".select {|x| 'proxy-groups' == x}")
@@ -84,7 +79,7 @@ if [ -z "$group_hash" ]; then
   exit 0
 fi
 	
-if [ -z "$num" ] && [ -z "$provider_num" ]; then
+if [ -z "$num" ]; then
    LOG_OUT "Error: Unable To Parse Config File, Please Check And Try Again!"
    sleep 3
    del_lock
@@ -140,202 +135,6 @@ else
       config_group_exist=0
    fi
 fi
-
-LOG_OUT "Start Getting【$CONFIG_NAME】Proxy-providers Setting..."
-
-yml_provider_name_get()
-{
-   local section="$1"
-   config_get "name" "$section" "name" ""
-   config_get "config" "$section" "config" ""
-   if [ -n "$name" ] && [ "$config" = "$CONFIG_NAME" ]; then
-      echo "$provider_nums.$name" >>"$match_provider"
-   fi
-   provider_nums=$(( $provider_nums + 1 ))
-}
-
-cfg_new_provider_groups_get()
-{
-	 if [ -z "$1" ]; then
-      return
-   fi
-   
-   ${uci_add}groups="${1}"
-}
-
-echo "" >"$match_provider"
-provider_nums=0
-config_load "openclash"
-config_foreach yml_provider_name_get "proxy-provider"
-
-#获取代理集信息
-while [ "$provider_count" -lt "$provider_num" ]
-do
-   #name
-   provider_name=$(ruby_read_hash "$proxy_hash" "['proxy-providers'].keys[$provider_count]")
-   #type
-   provider_type=$(ruby_read_hash "$proxy_hash" "['proxy-providers'].values[$provider_count]['type']")
-
-   if [ -z "$provider_name" ] || [ -z "$provider_type" ]; then
-      let provider_count++
-      continue
-   fi
-   
-   LOG_OUT "Start Getting【$CONFIG_NAME - $provider_name】Proxy-provider Setting..."
-
-   #代理集存在时获取代理集编号
-   provider_nums=$(grep -Fw "$provider_name" "$match_provider" 2>/dev/null|awk -F '.' '{print $1}')
-   if [ -n "$provider_nums" ]; then
-      sed -i "/^${provider_nums}\./c\#match#" "$match_provider" 2>/dev/null
-      uci_set="uci -q set openclash.@proxy-provider["$provider_nums"]."
-      uci_get="uci -q get openclash.@proxy-provider["$provider_nums"]."
-      uci_add="uci -q add_list openclash.@proxy-provider["$provider_nums"]."
-      uci_del="uci -q delete openclash.@proxy-provider["$provider_nums"]."
-      if [ -z "${uci_get}manual" ]; then
-         ${uci_set}manual="0"
-      fi
-      ${uci_set}type="$provider_type"
-   else
-   #代理集不存在时添加新代理集
-      name=openclash
-      uci_name_tmp=$(uci add $name proxy-provider)
-      uci_set="uci -q set $name.$uci_name_tmp."
-      uci_add="uci -q add_list $name.$uci_name_tmp."
-      uci_del="uci -q delete $name.$uci_name_tmp."
-   
-      if [ "$config_group_exist" -eq 0 ] && [ "$servers_if_update" = "1" ] && [ "$servers_update" -eq 1 ]; then
-         ${uci_set}enabled="0"
-      else
-         ${uci_set}enabled="1"
-      fi
-      ${uci_set}manual="0"
-      ${uci_set}config="$CONFIG_NAME"
-      ${uci_set}name="$provider_name"
-      ${uci_set}type="$provider_type"
-   fi
-   ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
-   begin
-   Value = $proxy_hash;
-   Thread.new{
-   #path
-   if Value['proxy-providers'].values[$provider_count].key?('path') then
-      if '$provider_type' == 'http' then
-         provider_path = '${uci_set}path=./proxy_provider/${provider_name}.yaml'
-      else
-         provider_path = '${uci_set}path=\"' + Value['proxy-providers'].values[$provider_count]['path'].to_s + '\"'
-      end
-      system(provider_path)
-   end
-   }.join;
-   
-   Thread.new{
-   #gen_url
-   if Value['proxy-providers'].values[$provider_count].key?('url') then
-      provider_gen_url = '${uci_set}provider_url=\"' + Value['proxy-providers'].values[$provider_count]['url'].to_s + '\"'
-      system(provider_gen_url)
-   end
-   }.join;
-   
-   Thread.new{
-   #gen_interval
-   if Value['proxy-providers'].values[$provider_count].key?('interval') then
-      provider_gen_interval = '${uci_set}provider_interval=' + Value['proxy-providers'].values[$provider_count]['interval'].to_s
-      system(provider_gen_interval)
-   end
-   }.join;
-   
-   Thread.new{
-   #filter
-   if Value['proxy-providers'].values[$provider_count].key?('filter') then
-      provider_gen_filter = '${uci_set}provider_filter=' + Value['proxy-providers'].values[$provider_count]['filter'].to_s
-      system(provider_gen_filter)
-   end
-   }.join;
-   
-   Thread.new{
-   #che_enable
-   if Value['proxy-providers'].values[$provider_count].key?('health-check') then
-      if Value['proxy-providers'].values[$provider_count]['health-check'].key?('enable') then
-         provider_che_enable = '${uci_set}health_check=' + Value['proxy-providers'].values[$provider_count]['health-check']['enable'].to_s
-         system(provider_che_enable)
-      end
-   end
-   }.join;
-   
-   Thread.new{
-   #che_url
-   if Value['proxy-providers'].values[$provider_count].key?('health-check') then
-      if Value['proxy-providers'].values[$provider_count]['health-check'].key?('url') then
-         provider_che_url = '${uci_set}health_check_url=\"' + Value['proxy-providers'].values[$provider_count]['health-check']['url'].to_s + '\"'
-         system(provider_che_url)
-      end
-   end
-   }.join;
-   
-   Thread.new{
-   #che_interval
-   if Value['proxy-providers'].values[$provider_count].key?('health-check') then
-      if Value['proxy-providers'].values[$provider_count]['health-check'].key?('interval') then
-         provider_che_interval = '${uci_set}health_check_interval=' + Value['proxy-providers'].values[$provider_count]['health-check']['interval'].to_s
-         system(provider_che_interval)
-      end
-   end
-   }.join;
-      
-   rescue Exception => e
-   puts '${LOGTIME} Error: Resolve Proxy-providers Failed,【${CONFIG_NAME} - ${provider_name}: ' + e.message + '】'
-   end
-   " 2>/dev/null >> $LOG_FILE &
-      
-   #加入策略组
-   if [ "$servers_if_update" = "1" ] && [ "$config_group_exist" = "1" ] && [ "$servers_update" = "1" ] && [ -z "$provider_nums" ]; then
-      #新代理集且设置默认策略组时加入指定策略组
-      config_load "openclash"
-      config_list_foreach "config" "new_servers_group" cfg_new_provider_groups_get
-   elif [ "$servers_if_update" != "1" ]; then
-      ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
-      Thread.new{
-      begin
-         Value = ${group_hash};
-         system '${uci_del}groups >/dev/null 2>&1';
-         Value['proxy-groups'].each{
-         |x|
-         if x.key?('use') then
-            x['use'].each{
-            |y|
-            if y == '$provider_name' then
-               uci = '${uci_add}groups=\"' + x['name'] + '\"'
-               system(uci)
-               break
-            end
-            }
-         end
-         };
-      rescue Exception => e
-      puts '${LOGTIME} Error: Resolve Proxy-providers Failed,【${CONFIG_NAME} - ${provider_name}: ' + e.message + '】'
-      end
-      }.join;
-      " 2>/dev/null >> $LOG_FILE &
-   fi
-   let provider_count++
-done 2>/dev/null
-
-
-#删除订阅中已不存在的代理集
-if [ "$servers_if_update" = "1" ]; then
-   LOG_OUT "Deleting【$CONFIG_NAME】Proxy-providers That no Longer Exists in Subscription"
-   sed -i '/#match#/d' "$match_provider" 2>/dev/null
-   cat $match_provider 2>/dev/null|awk -F '.' '{print $1}' |sort -rn |while read line
-   do
-   if [ -z "$line" ]; then
-         continue
-      fi
-      if [ "$(uci get openclash.@proxy-provider["$line"].manual)" = "0" ] && [ "$(uci get openclash.@proxy-provider["$line"].config)" = "$CONFIG_NAME" ]; then
-         uci delete openclash.@proxy-provider["$line"] 2>/dev/null
-      fi
-   done
-fi
-
 
 yml_servers_name_get()
 {
@@ -1457,6 +1256,5 @@ LOG_OUT "Config File【$CONFIG_NAME】Read Successful!"
 sleep 3
 SLOG_CLEAN
 rm -rf /tmp/match_servers.list 2>/dev/null
-rm -rf /tmp/match_provider.list 2>/dev/null
 rm -rf /tmp/yaml_other_group.yaml 2>/dev/null
 del_lock

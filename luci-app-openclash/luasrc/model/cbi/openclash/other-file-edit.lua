@@ -22,7 +22,7 @@ else
 		-- Only accept a restored path under the directories this editor
 		-- legitimately manages; the temp file is world-writable and could
 		-- otherwise redirect reads/writes to arbitrary locations
-		if fs.isfile(saved_path) and saved_path:match("^/etc/openclash/(config|rule_provider|game_rules|proxy_provider)/") then
+		if fs.isfile(saved_path) and saved_path:match("^/etc/openclash/config/") then
 			file_path = saved_path
 		end
 		fs.unlink(edit_file_name)

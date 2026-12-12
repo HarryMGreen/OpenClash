@@ -130,50 +130,6 @@ set_other_groups()
    echo "      - ${1}" >>$GROUP_FILE
 }
 
-#加入代理集
-set_proxy_provider()
-{
-   local section="$1"
-   add_for_this=0
-   config_get_bool "enabled" "$section" "enabled" "1"
-   config_get "config" "$section" "config" ""
-   config_get "name" "$section" "name" ""
-   
-   if [ -n "$config" ] && [ "$config" != "$CONFIG_NAME" ] && [ "$config" != "all" ]; then
-      return
-  fi
-  
-   if [ "$enabled" = "0" ]; then
-      return
-   else
-      if [ -z "$3" ]; then
-         config_list_foreach "$section" "groups" set_provider_groups "$name" "$2"
-      fi
-      
-      if [ -n "$if_game_group" ] && [ -z "$(OC_YAML_PATH="$CONFIG_FILE" OC_NAME="$name" ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH'])); Value['proxy-providers'].keys.each{|x| if x.eql?(ENV['OC_NAME']) then puts x end}" 2>/dev/null)" ]; then
-         /usr/share/openclash/yml_proxys_set.sh "$name" "proxy-provider"
-      fi
-   fi
-}
-
-set_provider_groups()
-{
-   if [ -z "$1" ]; then
-      return
-   fi
-   
-   if [ "$add_for_this" -eq 1 ]; then
-      return
-   fi
-
-   if [ "$1" = "$3" ] || [ "$1" = "all" ]; then
-      set_proxy_provider=1
-      add_for_this=1
-      echo "      - ${2}" >>$GROUP_FILE
-   fi
-
-}
-
 #创建策略组
 yml_groups_set()
 {
@@ -220,7 +176,6 @@ yml_groups_set()
    #游戏策略组存在时判断节点是否存在
    if [ -n "$if_game_group" ] && [ -n "$(grep "^$if_game_group$" /tmp/Proxy_Group)" ]; then
       config_foreach yml_servers_add "servers" "$name" "$type" "check" #加入服务器节点
-      config_foreach set_proxy_provider "proxy-provider" "$group_name" "check" #加入代理集
       return
    fi
    
@@ -255,7 +210,6 @@ yml_groups_set()
    fi
    
    set_group=0
-   set_proxy_provider=0
    
    config_list_foreach "$section" "other_group" set_other_groups #加入其他策略组
    config_foreach yml_servers_add "servers" "$name" "$type" #加入服务器节点
@@ -266,20 +220,10 @@ yml_groups_set()
       rm -rf /tmp/relay_server 2>/dev/null
    fi
 
-   echo "    use: $group_name" >>$GROUP_FILE
-   
-   config_foreach set_proxy_provider "proxy-provider" "$group_name" #加入代理集
-
    if [ "$set_group" -eq 1 ]; then
       sed -i "/^ \{0,\}proxies: ${group_name}/c\    proxies:" $GROUP_FILE
    else
       sed -i "/proxies: ${group_name}/d" $GROUP_FILE 2>/dev/null
-   fi
-   
-   if [ "$set_proxy_provider" -eq 1 ]; then
-      sed -i "/^ \{0,\}use: ${group_name}/c\    use:" $GROUP_FILE
-   else
-      sed -i "/use: ${group_name}/d" $GROUP_FILE 2>/dev/null
    fi
    
    [ -n "$test_url" ] && {
@@ -302,13 +246,12 @@ yml_groups_set()
    }
 }
 
-create_config=$(uci get openclash.config.create_config 2>/dev/null)
 servers_if_update=$(uci get openclash.config.servers_if_update 2>/dev/null)
 if_game_group="$1"
-if [ "$create_config" = "0" ] || [ "$servers_if_update" = "1" ] || [ -n "$if_game_group" ]; then
+if [ "$servers_if_update" = "1" ] || [ -n "$if_game_group" ]; then
    /usr/share/openclash/yml_groups_name_get.sh
    if [ $? -ne 0 ]; then
-      LOG_OUT "Error: Config File【$CONFIG_NAME】Unable To Parse, Please Choose One-key Function To Create Config File..."
+      LOG_OUT "Error: Config File【$CONFIG_NAME】Unable To Parse Config File..."
       uci commit openclash
       sleep 3
       SLOG_CLEAN

@@ -35,7 +35,6 @@ s.anonymous = true
 s:tab("op_mode", translate("Operation Mode"))
 s:tab("settings", translate("General Settings"))
 s:tab("dns", "DNS "..translate("Settings"))
-s:tab("meta", translate("Meta Settings"))
 s:tab("stream_enhance", translate("Streaming Enhance"))
 s:tab("lan_ac", translate("Access Control"))
 if op_mode == "fake-ip" then
@@ -45,7 +44,6 @@ s:tab("rules", translate("Rules Setting"))
 end
 s:tab("dashboard", translate("Dashboard Settings"))
 s:tab("ipv6", translate("IPv6 Settings"))
-s:tab("geo_update", translate("GEO Update"))
 s:tab("auto_restart", translate("Auto Restart"))
 s:tab("developer", translate("Developer Settings"))
 s:tab("debug", translate("Debug Logs"))
@@ -388,211 +386,6 @@ function custom_domain_dns_policy.write(self, section, value)
 	end
 end
 
--- Meta
-o = s:taboption("meta", Flag, "enable_meta_core", font_red..bold_on..translate("Enable Meta Core")..bold_off..font_off)
-o.description = font_red..bold_on..translate("Some Premium Core Features are Unavailable, For Other More Useful Functions Go Wiki:")..bold_off..font_off.." ".."<a href='javascript:void(0)' onclick='javascript:return winOpen(\"https://clashmeta.gitbook.io/meta/\")'>https://clashmeta.gitbook.io/meta/</a>"
-o.default = 0
-
-o = s:taboption("meta", Flag, "enable_tcp_concurrent", font_red..bold_on..translate("Enable Tcp Concurrent")..bold_off..font_off)
-o.description = font_red..bold_on..translate("TCP Concurrent Request IPs, Choose The Lowest Latency One To Connection")..bold_off..font_off
-o.default = 1
-o:depends("enable_meta_core", "1")
-
-o = s:taboption("meta", ListValue, "find_process_mode", translate("Enable Process Rule"))
-o.description = translate("Whether to Enable Process Rules, If You Are Not Sure, Please Choose off Which Useful in Router Environment")
-o:value("always")
-o:value("strict")
-o:value("off", translate("off　"))
-o.default = "off"
-o:depends("enable_meta_core", "1")
-
-o = s:taboption("meta", ListValue, "client_fingerprint", translate("Client Fingerprint"))
-o.description = translate("Change The Client Fingerprint, Only Support TLS Transport in TCP/GRPC/WS/HTTP For Vless/Vmess and Trojan")
-o:value("0", translate("Disable"))
-o:value("random", translate("Random"))
-o:value("chrome", translate("Chrome"))
-o:value("firefox", translate("Firefox"))
-o:value("safari", translate("Safari"))
-o:value("ios", translate("IOS"))
-o.default = "0"
-o:depends("enable_meta_core", "1")
-
-o = s:taboption("meta", Flag, "enable_meta_sniffer", font_red..bold_on..translate("Enable Sniffer")..bold_off..font_off)
-o.description = font_red..bold_on..translate("Sniffer Will Prevent Domain Name Proxy and DNS Hijack Failure")..bold_off..font_off
-o.default = 1
-o:depends("enable_meta_core", "1")
-
-o = s:taboption("meta", Flag, "enable_meta_sniffer_pure_ip", translate("Forced Sniff Pure IP"))
-o.description = translate("Forced Sniff Pure IP Connections")
-o.default = 1
-o:depends("enable_meta_sniffer", "1")
-
-o = s:taboption("meta", Flag, "enable_meta_sniffer_custom", translate("Custom Sniffer Settings"))
-o.description = translate("Custom The Force and Skip Sniffing Doamin Lists")
-o.default = 0
-o:depends("enable_meta_sniffer", "1")
-
-sniffing_domain_force = s:taboption("meta", Value, "sniffing_domain_force", translate("Force Sniffing Domains Lists"))
-sniffing_domain_force:depends("enable_meta_sniffer_custom", "1")
-sniffing_domain_force.template = "cbi/tvalue"
-sniffing_domain_force.description = translate("Will Override Dns Queries If Domains in The List")
-sniffing_domain_force.rows = 20
-sniffing_domain_force.wrap = "off"
-
-function sniffing_domain_force.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_force_sniffing_domain.yaml") or ""
-end
-function sniffing_domain_force.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_force_sniffing_domain.yaml")
-	  if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_force_sniffing_domain.yaml", value)
-		end
-	end
-end
-
-sniffing_port_filter = s:taboption("meta", Value, "sniffing_port_filter", translate("Sniffing Ports Filter"))
-sniffing_port_filter:depends("enable_meta_sniffer_custom", "1")
-sniffing_port_filter.template = "cbi/tvalue"
-sniffing_port_filter.description = translate("Will Only Sniffing If Ports in The List")
-sniffing_port_filter.rows = 20
-sniffing_port_filter.wrap = "off"
-
-function sniffing_port_filter.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_sniffing_ports_filter.yaml") or ""
-end
-function sniffing_port_filter.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_sniffing_ports_filter.yaml")
-	  if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_sniffing_ports_filter.yaml", value)
-		end
-	end
-end
-
-sniffing_domain_filter = s:taboption("meta", Value, "sniffing_domain_filter", translate("Force Sniffing Domains(sni) Filter"))
-sniffing_domain_filter:depends("enable_meta_sniffer_custom", "1")
-sniffing_domain_filter.template = "cbi/tvalue"
-sniffing_domain_filter.description = translate("Will Disable Sniffing If Domains(sni) in The List")
-sniffing_domain_filter.rows = 20
-sniffing_domain_filter.wrap = "off"
-
-function sniffing_domain_filter.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_sniffing_domain_filter.yaml") or ""
-end
-function sniffing_domain_filter.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_sniffing_domain_filter.yaml")
-	  if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_sniffing_domain_filter.yaml", value)
-		end
-	end
-end
-
-o = s:taboption("meta", ListValue, "geodata_loader", translate("Geodata Loader Mode"))
-o:value("memconservative", translate("Memconservative"))
-o:value("standard", translate("Standard"))
-o.default = "memconservative"
-o:depends("enable_meta_core", "1")
-
-o = s:taboption("meta", Flag, "enable_geoip_dat", translate("Enable GeoIP Dat"))
-o.description = translate("Replace GEOIP MMDB With GEOIP Dat, Large Size File")..", "..font_red..bold_on..translate("Need Download First")..bold_off..font_off
-o.default = 0
-o:depends("enable_meta_core", "1")
-
-o = s:taboption("meta", Flag, "geoip_auto_update", translate("Auto Update GeoIP Dat"))
-o.default = 0
-o:depends("enable_geoip_dat", "1")
-
-o = s:taboption("meta", ListValue, "geoip_update_week_time", translate("Update Time (Every Week)"))
-o:value("*", translate("Every Day"))
-o:value("1", translate("Every Monday"))
-o:value("2", translate("Every Tuesday"))
-o:value("3", translate("Every Wednesday"))
-o:value("4", translate("Every Thursday"))
-o:value("5", translate("Every Friday"))
-o:value("6", translate("Every Saturday"))
-o:value("0", translate("Every Sunday"))
-o.default = "1"
-o:depends("geoip_auto_update", "1")
-
-o = s:taboption("meta", ListValue, "geoip_update_day_time", translate("Update time (every day)"))
-for t = 0,23 do
-o:value(t, t..":00")
-end
-o.default = "0"
-o:depends("geoip_auto_update", "1")
-
-o = s:taboption("meta", Value, "geoip_custom_url")
-o.title = translate("Custom GeoIP Dat URL")
-o.rmempty = true
-o.description = translate("Custom GeoIP Dat URL, Click Button Below To Refresh After Edit")
-o:value("https://testingcf.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geoip.dat", translate("Loyalsoldier-testingcf-jsdelivr-Version")..translate("(Default)"))
-o:value("https://fastly.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geoip.dat", translate("Loyalsoldier-fastly-jsdelivr-Version"))
-o:value("https://ftp.jaist.ac.jp/pub/sourceforge.jp/storage/g/v/v2/v2raya/dists/v2ray-rules-dat/geoip.dat", translate("OSDN-Version")..translate("(Default)"))
-o.default = "https://testingcf.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geoip.dat"
-o:depends("geoip_auto_update", "1")
-
-o = s:taboption("meta", Button, translate("GEOIP Dat Update")) 
-o.title = translate("Update GeoIP Dat")
-o.inputtitle = translate("Check And Update")
-o.inputstyle = "reload"
-o.write = function()
-  m.uci:set("openclash", "config", "enable", 1)
-  m.uci:commit("openclash")
-  SYS.call("/usr/share/openclash/openclash_geoip.sh >/dev/null 2>&1 &")
-  HTTP.redirect(DISP.build_url("admin", "services", "openclash"))
-end
-o:depends("geoip_auto_update", "1")
-
-o = s:taboption("meta", Flag, "geosite_auto_update", translate("Auto Update GeoSite Database"))
-o.default = 0
-o:depends("enable_meta_core", "1")
-
-o = s:taboption("meta", ListValue, "geosite_update_week_time", translate("Update Time (Every Week)"))
-o:value("*", translate("Every Day"))
-o:value("1", translate("Every Monday"))
-o:value("2", translate("Every Tuesday"))
-o:value("3", translate("Every Wednesday"))
-o:value("4", translate("Every Thursday"))
-o:value("5", translate("Every Friday"))
-o:value("6", translate("Every Saturday"))
-o:value("0", translate("Every Sunday"))
-o.default = "1"
-o:depends("geosite_auto_update", "1")
-
-o = s:taboption("meta", ListValue, "geosite_update_day_time", translate("Update time (every day)"))
-for t = 0,23 do
-o:value(t, t..":00")
-end
-o.default = "0"
-o:depends("geosite_auto_update", "1")
-
-o = s:taboption("meta", Value, "geosite_custom_url")
-o.title = translate("Custom GeoSite URL")
-o.rmempty = true
-o.description = translate("Custom GeoSite Data URL, Click Button Below To Refresh After Edit")
-o:value("https://testingcf.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geosite.dat", translate("Loyalsoldier-testingcf-jsdelivr-Version")..translate("(Default)"))
-o:value("https://fastly.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geosite.dat", translate("Loyalsoldier-fastly-jsdelivr-Version"))
-o:value("https://ftp.jaist.ac.jp/pub/sourceforge.jp/storage/g/v/v2/v2raya/dists/v2ray-rules-dat/geosite.dat", translate("OSDN-Version")..translate("(Default)"))
-o.default = "https://testingcf.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geosite.dat"
-o:depends("geosite_auto_update", "1")
-
-o = s:taboption("meta", Button, translate("GEOSITE Update")) 
-o.title = translate("Update GeoSite Database")
-o.inputtitle = translate("Check And Update")
-o.inputstyle = "reload"
-o.write = function()
-  m.uci:set("openclash", "config", "enable", 1)
-  m.uci:commit("openclash")
-  SYS.call("/usr/share/openclash/openclash_geosite.sh >/dev/null 2>&1 &")
-  HTTP.redirect(DISP.build_url("admin", "services", "openclash"))
-end
-o:depends("geosite_auto_update", "1")
-
 ---- Access Control
 o = s:taboption("lan_ac", ListValue, "lan_ac_mode", translate("LAN Access Control Mode"))
 o:value("0", translate("Black List Mode"))
@@ -699,9 +492,6 @@ function o.write(self, section, value)
 end
 
 ---- Rules Settings
-o = s:taboption("rules", Flag, "rule_source", translate("Enable Other Rules"))
-o.description = translate("Use Other Rules")
-o.default = 0
 
 if op_mode == "fake-ip" then
 o = s:taboption("rules", Flag, "enable_custom_clash_rules", font_red..bold_on..translate("Custom Clash Rules(Access Control)")..bold_off..font_off)
@@ -783,53 +573,6 @@ luci.ip.neighbors({ family = 6 }, function(n)
 	end
 end)
 end
-
-o = s:taboption("geo_update", Flag, "geo_auto_update", translate("Auto Update"))
-o.description = translate("Auto Update GEOIP Database")
-o.default = 0
-o:depends("enable_geoip_dat", 0)
-
-o = s:taboption("geo_update", ListValue, "geo_update_week_time", translate("Update Time (Every Week)"))
-o:value("*", translate("Every Day"))
-o:value("1", translate("Every Monday"))
-o:value("2", translate("Every Tuesday"))
-o:value("3", translate("Every Wednesday"))
-o:value("4", translate("Every Thursday"))
-o:value("5", translate("Every Friday"))
-o:value("6", translate("Every Saturday"))
-o:value("0", translate("Every Sunday"))
-o.default = "1"
-o:depends("enable_geoip_dat", 0)
-
-o = s:taboption("geo_update", ListValue, "geo_update_day_time", translate("Update time (every day)"))
-for t = 0,23 do
-o:value(t, t..":00")
-end
-o.default = "0"
-o:depends("enable_geoip_dat", 0)
-
-o = s:taboption("geo_update", Value, "geo_custom_url")
-o.title = translate("Custom GEOIP URL")
-o.rmempty = true
-o.description = translate("Custom GEOIP Data URL, Click Button Below To Refresh After Edit")
-o:value("https://testingcf.jsdelivr.net/gh/alecthw/mmdb_china_ip_list@release/lite/Country.mmdb", translate("Alecthw-lite-Version")..translate("(Default mmdb)"))
-o:value("https://testingcf.jsdelivr.net/gh/alecthw/mmdb_china_ip_list@release/Country.mmdb", translate("Alecthw-Version")..translate("(All Info mmdb)"))
-o:value("https://testingcf.jsdelivr.net/gh/Hackl0us/GeoIP2-CN@release/Country.mmdb", translate("Hackl0us-Version")..translate("(Only CN)"))
-o:value("https://geolite.clash.dev/Country.mmdb", translate("Geolite.clash.dev"))
-o.default = "http://www.ideame.top/mmdb/Country.mmdb"
-o:depends("enable_geoip_dat", 0)
-
-o = s:taboption("geo_update", Button, translate("GEOIP Update")) 
-o.title = translate("Update GEOIP Database")
-o.inputtitle = translate("Check And Update")
-o.inputstyle = "reload"
-o.write = function()
-  m.uci:set("openclash", "config", "enable", 1)
-  m.uci:commit("openclash")
-  SYS.call("/usr/share/openclash/openclash_ipdb.sh >/dev/null 2>&1 &")
-  HTTP.redirect(DISP.build_url("admin", "services", "openclash"))
-end
-o:depends("enable_geoip_dat", 0)
 
 o = s:taboption("auto_restart", Flag, "auto_restart", translate("Auto Restart"))
 o.description = translate("Auto Restart OpenClash")
@@ -1041,51 +784,6 @@ o:value("https", translate("HTTPS"))
 o:value("quic", translate("QUIC ")..translate("(Only Meta Core)"))
 o.default     = "udp"
 o.rempty      = false
-
--- [[ Other Rules Manage ]]--
-ss = m:section(TypedSection, "other_rules", translate("Other Rules Edit")..translate("(Take Effect After Choose Above)"))
-ss.anonymous = true
-ss.addremove = true
-ss.sortable = true
-ss.template = "cbi/tblsection"
-ss.extedit = luci.dispatcher.build_url("admin/services/openclash/other-rules-edit/%s")
-function ss.create(...)
-	local sid = TypedSection.create(...)
-	if sid then
-		luci.http.redirect(ss.extedit % sid)
-		return
-	end
-end
-
-o = ss:option(Flag, "enabled", translate("Enable"))
-o.rmempty     = false
-o.default     = o.enabled
-o.cfgvalue    = function(...)
-    return Flag.cfgvalue(...) or "1"
-end
-
-o = ss:option(DummyValue, "config", translate("Config File"))
-function o.cfgvalue(...)
-	return Value.cfgvalue(...) or translate("None")
-end
-
-o = ss:option(DummyValue, "rule_name", translate("Other Rules Name"))
-function o.cfgvalue(...)
-	if Value.cfgvalue(...) == "lhie1" then
-		return translate("lhie1 Rules")
-	elseif Value.cfgvalue(...) == "ConnersHua" then
-		return translate("ConnersHua(Provider-type) Rules")
-	elseif Value.cfgvalue(...) == "ConnersHua_return" then
-		return translate("ConnersHua Return Rules")
-	else
-		return translate("None")
-	end
-end
-
-o = ss:option(DummyValue, "Note", translate("Note"))
-function o.cfgvalue(...)
-	return Value.cfgvalue(...) or translate("None")
-end
 
 -- [[ Edit Authentication ]] --
 s = m:section(TypedSection, "authentication", translate("Set Authentication of SOCKS5/HTTP(S)"))

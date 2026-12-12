@@ -109,7 +109,7 @@ if [ "$enable" -eq 1 ]; then
          touch /tmp/openclash.log 2>/dev/null
          #Let the nobody-run core own the files it must write (not world-writable);
          #keep core binaries root-owned, world-executable, without the setuid bit
-         chown nobody:nogroup /etc/openclash/proxy_provider/* /etc/openclash/rule_provider/* /etc/openclash/history/* /tmp/openclash.log /etc/openclash/cache.db 2>/dev/null
+         chown nobody:nogroup /etc/openclash/history/* /tmp/openclash.log /etc/openclash/cache.db 2>/dev/null
          chown root:root /etc/openclash/core/* 2>/dev/null
          chmod 755 /etc/openclash/core/* 2>/dev/null
          capabilties="cap_sys_resource,cap_dac_override,cap_net_raw,cap_net_bind_service,cap_net_admin,cap_sys_ptrace"
@@ -129,38 +129,6 @@ if [ "$enable" -eq 1 ]; then
 	else
 	   CRASH_NUM=0
   fi
-fi
-
-##client-fingerprint
-if [ "$client_fingerprint" != "0" ] && [ "$core_type" == "Meta" ]; then
-   OC_YAML_PATH="$CONFIG_FILE" OC_FP="$client_fingerprint" ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
-   begin
-      Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH']));
-      if Value.key?('proxy-providers') and not Value['proxy-providers'].nil? then
-         Value['proxy-providers'].values.each{
-         |x,p,v|
-            if x.key?('path') and not x['path'].empty? then
-               p = '/etc/openclash/proxy_provider/'+File.basename(x['path']);
-               if File::exist?(p) then
-                  v = YAML.safe_load(File.read(p));
-                  if v.key?('proxies') and not v['proxies'].nil? then
-                     v['proxies'].each{
-                     |z|
-                        if z['type'] == 'vmess' or z['type'] == 'vless' or z['type'] == 'trojan' then
-                           if z['client-fingerprint'] != ENV['OC_FP'] then
-                              z['client-fingerprint'] = ENV['OC_FP'];
-                           end;
-                        end;
-                     };
-                  end;
-                  File.open(p,'w') {|f| YAML.dump(v, f)};
-               end;
-            end;
-         };
-      end;
-   rescue Exception => e
-      puts '${LOGTIME} Watchdog: Edit Client-fingerprint Failed,【' + e.message + '】';
-   end" 2>/dev/null >> $LOG_FILE
 fi
 
 ## Porxy history
