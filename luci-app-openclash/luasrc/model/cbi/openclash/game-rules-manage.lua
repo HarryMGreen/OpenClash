@@ -84,9 +84,6 @@ fm=tb:option(DummyValue,"filename",translate("File Name"))
 sz=tb:option(DummyValue,"size",translate("Size"))
 mt=tb:option(DummyValue,"mtime",translate("Update Time"))
 
-btnis=tb:option(DummyValue,"filename",translate("Download Rule"))
-btnis.template="openclash/download_rule"
-
 btnrm=tb:option(Button,"remove",translate("Remove"))
 btnrm.render=function(e,t,a)
 e.inputstyle="reset"

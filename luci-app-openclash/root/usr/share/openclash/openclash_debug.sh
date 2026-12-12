@@ -404,20 +404,6 @@ cat >> "$DEBUG_LOG" <<-EOF
 EOF
 netstat -nlp |grep clash >> "$DEBUG_LOG" 2>/dev/null
 
-cat >> "$DEBUG_LOG" <<-EOF
-
-#===================== 测试本机DNS查询(www.baidu.com) =====================#
-
-EOF
-nslookup www.baidu.com >> "$DEBUG_LOG" 2>/dev/null
-
-cat >> "$DEBUG_LOG" <<-EOF
-
-#===================== 测试内核DNS查询(www.instagram.com) =====================#
-
-EOF
-/usr/share/openclash/openclash_debug_dns.lua "www.instagram.com" >> "$DEBUG_LOG" 2>/dev/null
-
 if [ -s "/tmp/resolv.conf.auto" ]; then
 cat >> "$DEBUG_LOG" <<-EOF
 
@@ -434,25 +420,6 @@ cat >> "$DEBUG_LOG" <<-EOF
 
 EOF
 cat /tmp/resolv.conf.d/resolv.conf.auto >> "$DEBUG_LOG"
-fi
-
-cat >> "$DEBUG_LOG" <<-EOF
-
-#===================== 测试本机网络连接(www.baidu.com) =====================#
-
-EOF
-curl -SsI -m 5 www.baidu.com >> "$DEBUG_LOG" 2>/dev/null
-
-cat >> "$DEBUG_LOG" <<-EOF
-
-#===================== 测试本机网络下载(raw.githubusercontent.com) =====================#
-
-EOF
-VERSION_URL="https://raw.githubusercontent.com/vernesong/OpenClash/master/version"
-if pidof clash >/dev/null; then
-   curl -SsIL -m 3 --retry 2 "$VERSION_URL" >> "$DEBUG_LOG" 2>/dev/null
-else
-   curl -SsIL -m 3 --retry 2 "$VERSION_URL" >> "$DEBUG_LOG" 2>/dev/null
 fi
 
 cat >> "$DEBUG_LOG" <<-EOF

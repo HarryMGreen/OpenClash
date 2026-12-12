@@ -28,7 +28,6 @@
 </head>
 <%
 	local uci = require("luci.model.uci").cursor()
-	local RELEASE_BRANCH = uci:get("openclash", "config", "release_branch")
 	local random = tostring(os.time()):reverse():sub(1, 9)
 %>
 <fieldset class="cbi-section">
@@ -49,7 +48,7 @@
 				%>
 			</p>
 	  		<p id="_clashversion" style="margin: 10px 0; text-align: center">
-				<img src="/luci-static/resources/openclash/img/version.svg?<%=random%>" onerror="return imgerrorfuns(this,'')" alt="currentversion" height="21px" onclick="return go_update()">
+				<img src="/luci-static/resources/openclash/img/version.svg?<%=random%>" onerror="return imgerrorfuns(this,'')" alt="currentversion" height="21px">
 	  		</p>
 	    </td></tr>
 	    <tr><td colspan="4" width="100%">
@@ -165,13 +164,10 @@
     	<td width="25%" align="center"><p style="margin: 10px 0; text-align: center" id="_close_all_connection"><%:Collecting data...%></p></td>
 			<td width="25%" align="center"><p style="margin: 10px 0; text-align: center" id="_reload_firewall"><%:Collecting data...%></p></td>
 			<td width="25%" align="center"><p style="margin: 10px 0; text-align: center" id="_flush_fakeip_cache"><%:Collecting data...%></p></td>
-			<td width="25%" align="center"><p style="margin: 10px 0; text-align: center" id="_update_subscribe"><%:Collecting data...%></p></td>
 			</tr>
 		<tr id="hid_3">
-			<td width="25%" align="center"><p style="margin: 10px 0; text-align: center" id="_update_other_rules"><%:Collecting data...%></p></td>
 			<td width="25%" align="center"><p style="margin: 10px 0; text-align: center" id="_update_geoip"><%:Collecting data...%></p></td>
 			<td width="25%" align="center"><p style="margin: 10px 0; text-align: center" id="_update_geosite"><%:Collecting data...%></p></td>
-			<td width="25%" align="center"><p style="margin: 10px 0; text-align: center" id="_one_key_update"><%:Collecting data...%></p></td>
 			</tr>
 </table>
 </fieldset>
@@ -198,12 +194,8 @@
 	var dase = document.getElementById('_dase');
 	var dapo = document.getElementById('_dapo');
 	var startlog = document.getElementById('_clashstart');
-	var clashversion = document.getElementById('_clashversion');
 	var close_all_connection = document.getElementById('_close_all_connection');
 	var reload_firewall = document.getElementById('_reload_firewall');
-	var one_key_update = document.getElementById('_one_key_update');
-	var update_subscribe = document.getElementById('_update_subscribe');
-	var update_other_rules = document.getElementById('_update_other_rules');
 	var update_geoip = document.getElementById('_update_geoip');
 	var update_geosite = document.getElementById('_update_geosite');
 	var flush_fakeip_cache= document.getElementById('_flush_fakeip_cache');
@@ -262,9 +254,6 @@
 			close_all_connection.innerHTML = status.clash ? '<input type="button" class="btn cbi-button cbi-button-reload" value="<%:Close All Connections%>" onclick="return b_close_all_connection(this)"/>' : '<b style=color:red><%:Not Running%></b>';
 			reload_firewall.innerHTML = status.clash ? '<input type="button" class="btn cbi-button cbi-button-reload" value="<%:Reload Firewall Rules%>" onclick="return b_reload_firewall(this)"/>' : '<b style=color:red><%:Not Running%></b>';
 			flush_fakeip_cache.innerHTML = status.clash ? '<input type="button" class="btn cbi-button cbi-button-reload" value="<%:Flush Fake-IP Cache%>" onclick="return b_flush_fakeip_cache(this)"/>' : '<b style=color:red><%:Not Running%></b>';
-			one_key_update.innerHTML = '<input type="button" class="btn cbi-button cbi-button-reload" value="<%:Check All Components Update%>" onclick="return all_one_key_update(this)"/>';
-			update_subscribe.innerHTML = '<input type="button" class="btn cbi-button cbi-button-reload" value="<%:Check Config Update%>" onclick="return b_update_subscribe(this)"/>';
-			update_other_rules.innerHTML = '<input type="button" class="btn cbi-button cbi-button-reload" value="<%:Check Third Party Rules Update%>" onclick="return b_update_other_rules(this)"/>';
 			update_geoip.innerHTML = '<input type="button" class="btn cbi-button cbi-button-reload" value="<%:Check GEOIP Data Update%>" onclick="return b_update_geoip(this)"/>';
 			update_geosite.innerHTML = '<input type="button" class="btn cbi-button cbi-button-reload" value="<%:Check GeoSite Data Update%>" onclick="return b_update_geosite(this)"/>';
 			if (status.daip && window.location.hostname == status.daip) {
@@ -432,7 +421,6 @@
 	get_rule_mode();
 	get_run_mode();
 	state_get();
-	clashversion_check();
 
 	function get_rule_mode() {
 		XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "rule_mode")%>', null, function(x, status) {
@@ -646,53 +634,6 @@
 		return i == 0 ? (bytes / Math.pow(1024, i)) + ' ' + sizes[i] : (bytes / Math.pow(1024, i)).toFixed(1) + ' ' + sizes[i];
 	};
 	  
-	function all_one_key_update(btn)
-    {
-        btn.value    = '<%:Check All Components Update%>';
-        btn.disabled = true;
-        var r = confirm("<%:Check and update all Cores and plug-ins?%>")
-        if (r == true) {
-        XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "one_key_update_check")%>', null, function(x, status) {
-        	if ( x && x.status == 200 ) {
-        		if ( status.corever != "0" ) {
-        			XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "one_key_update")%>', null, function(x, status) {
-              	if ( x && x.status != 200 ) {
-            			alert('<%:Check failed, Please try again later!%>')
-           			}
-              });
-						}
-						else {
-							alert('<%:No compiled version is selected. Please configure it in the General Settings tab!%>')
-           	}
-        	}
-          else {
-            alert('<%:Check failed, Please try again later!%>')
-          }
-        });
-				}
-				else {
-        }
-        btn.disabled = false;
-        return false; 
-    };
-    
-    function b_update_other_rules(btn)
-    {
-        btn.disabled = true;
-        btn.value    = '<%:Checking...%>';
-        XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "update_other_rules")%>', null, function(x, status) {
-        if ( x && x.status == 200 ) {
-           btn.disabled = false;
-           btn.value    = '<%:Check Third Party Rules Update%>';
-        }
-        else {
-        	btn.disabled = false;
-          btn.value    = '<%:Check Third Party Rules Update%>';
-        }
-        return false;
-        });
-    };
-    
     function b_update_geoip(btn)
     {
         btn.disabled = true;
@@ -754,23 +695,6 @@
 		btn.disabled = false;
 		return false;
 	};
-    
-    function b_update_subscribe(btn)
-    {
-        btn.disabled = true;
-        btn.value    = '<%:Checking...%>';
-        XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "update_subscribe")%>', null, function(x, status) {
-        if ( x && x.status == 200 ) {
-           btn.disabled = false;
-           btn.value    = '<%:Check Config Update%>';
-        }
-        else {
-        	btn.disabled = false;
-          btn.value    = '<%:Check Config Update%>';
-        }
-        return false;
-        });
-    };
     
 	function b_reload_firewall(btn)
     {
@@ -891,31 +815,11 @@
 		};
     };
 
-    function clashversion_check()
-    {
-    	XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "lastversion")%>', null, function(x, status) {
-    		if ( x && x.status == 200 ) {
-        		if ( status.lastversion != "" )
-        		{
-            		clashversion.innerHTML = '<img id="lastver" src="'+status.lastversion+'" alt="lastversion" onerror="return clashversion_error()" onclick="return go_update()">';
-        		}
-    		}
-    	});
-    };
-
-    function clashversion_error()
-    {
-        clashversion.innerHTML = '';
-    };
-    
     function imgerrorfuns(imgobj,imgSrc){
     	setTimeout(function(){
         imgobj.src=imgSrc;
       },1000*10);
     };
      
-    function go_update()
-    {
-    };
 //]]></script>
 

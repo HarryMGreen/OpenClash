@@ -42,12 +42,6 @@ del_lock() {
 add_cron()
 {
    [ "$(tail -n1 /etc/crontabs/root | wc -l)" -eq 0 ] && [ -n "$(cat /etc/crontabs/root 2>/dev/null)" ] && echo >> /etc/crontabs/root
-   [ -z "$(grep "openclash.sh" "$CRON_FILE" 2>/dev/null)" ] && {
-      [ "$(uci -q get openclash.config.auto_update)" -eq 1 ] && [ "$(uci -q get openclash.config.config_auto_update_mode)" -ne 1 ] && echo "0 $(uci -q get openclash.config.auto_update_time) * * $(uci -q get openclash.config.config_update_week_time) /usr/share/openclash/openclash.sh" >> $CRON_FILE
-   }
-   [ -z "$(grep "openclash_rule.sh" "$CRON_FILE" 2>/dev/null)" ] && {
-      [ "$(uci -q get openclash.config.other_rule_auto_update)" -eq 1 ] && echo "0 $(uci -q get openclash.config.other_rule_update_day_time) * * $(uci -q get openclash.config.other_rule_update_week_time) /usr/share/openclash/openclash_rule.sh" >> $CRON_FILE
-   }
    [ -z "$(grep "openclash_ipdb.sh" "$CRON_FILE" 2>/dev/null)" ] && {
       [ "$(uci -q get openclash.config.geo_auto_update)" -eq 1 ] && echo "0 $(uci -q get openclash.config.geo_update_day_time) * * $(uci -q get openclash.config.geo_update_week_time) /usr/share/openclash/openclash_ipdb.sh" >> $CRON_FILE
    }
@@ -56,9 +50,6 @@ add_cron()
    }
    [ -z "$(grep "openclash_geoip.sh" "$CRON_FILE" 2>/dev/null)" ] && {
       [ "$(uci -q get openclash.config.geoip_auto_update)" -eq 1 ] && echo "0 $(uci -q get openclash.config.geoip_update_day_time) * * $(uci -q get openclash.config.geoip_update_week_time) /usr/share/openclash/openclash_geoip.sh" >> $CRON_FILE
-   }
-   [ -z "$(grep "openclash_chnroute.sh" "$CRON_FILE" 2>/dev/null)" ] && {
-      [ "$(uci -q get openclash.config.chnr_auto_update)" -eq 1 ] && echo "0 $(uci -q get openclash.config.chnr_update_day_time) * * $(uci -q get openclash.config.chnr_update_week_time) /usr/share/openclash/openclash_chnroute.sh" >> $CRON_FILE
    }
    [ -z "$(grep "/etc/init.d/openclash" "$CRON_FILE" 2>/dev/null)" ] && {
       [ "$(uci -q get openclash.config.auto_restart)" -eq 1 ] && echo "0 $(uci -q get openclash.config.auto_restart_day_time) * * $(uci -q get openclash.config.auto_restart_week_time) /etc/init.d/openclash restart 2>/dev/null" >> $CRON_FILE
@@ -253,37 +244,6 @@ if [ -z "$(pidof clash)" ] && [ "$provider_path_check" == "false" ]; then
 fi
 }
 
-#获取订阅配置
-sub_info_get()
-{
-   local section="$1" address enabled name
-   config_get_bool "enabled" "$section" "enabled" "1"
-   config_get "address" "$section" "address" ""
-   config_get "name" "$section" "name" ""
-   
-   if [ "$subscribe_enable" = "1" ]; then
-      return
-   fi
-
-   if [ "$enabled" -eq 0 ]; then
-      return
-   fi
-   
-   if [ -z "$address" ]; then
-      return
-   fi
-   
-   if [ -z "$name" ]; then
-      RAW_CONFIG_FILE="/etc/openclash/config/config.yaml"
-   else
-      RAW_CONFIG_FILE="/etc/openclash/config/$name.yaml"
-   fi
-   
-   uci -q set openclash.config.config_path="$RAW_CONFIG_FILE"
-   uci -q commit openclash
-   subscribe_enable=1
-}
-
 #配置文件选择
 config_choose()
 {
@@ -303,19 +263,10 @@ HISTORY_PATH_OLD="/etc/openclash/history/${CONFIG_NAME%.*}"
 HISTORY_PATH="/etc/openclash/history/${CONFIG_NAME%.*}.db"
 
 if [ ! -f "$RAW_CONFIG_FILE" ]; then
-   config_load "openclash"
-   config_foreach sub_info_get "config_subscribe"
-   if [ "$subscribe_enable" = "1" ]; then
-      LOG_OUT "Config File Does Not Exist, You Have Set Subscription Information, Ready To Download..."
-      nohup /usr/share/openclash/openclash.sh &
-      del_lock
-      exit 0
-   else
-      LOG_OUT "Error: Config Not Found"
-      sleep 3
-      del_lock
-      exit 0
-   fi
+   LOG_OUT "Error: Config Not Found"
+   sleep 3
+   del_lock
+   exit 0
 fi
 }
 
@@ -594,25 +545,21 @@ do_run_file()
    
    if [ "$china_ip_route" = "1" ] || [ "$china_ip6_route" = "1" ] || [ "$disable_udp_quic" = "1" ]; then
       if [ ! -f "$chnr_path" ] || [ ! -f "$chnr6_path" ]; then
-         LOG_OUT "Tip: Detected that the Chnroute Cidr or CN Domains List is not Installed, Ready to Download..."
-         /usr/share/openclash/openclash_chnroute.sh
+         LOG_OUT "Tip: Detected that the Chnroute Cidr or CN Domains List is not Installed..."
       fi
       if [ ! -f "$cndomain_path" ] && [ "$en_mode" = "fake-ip" ] && [ "$china_ip_route" = "1" ]; then
-         LOG_OUT "Tip: Detected that the Chnroute Cidr or CN Domains List is not Installed, Ready to Download..."
-         /usr/share/openclash/openclash_chnroute.sh
+         LOG_OUT "Tip: Detected that the Chnroute Cidr or CN Domains List is not Installed..."
       fi
       if [ -n "$FW4" ]; then
          if [ -z "$(cat "$chnr_path" |grep "define china_ip_route")" ] || [ -z "$(cat "$chnr6_path" |grep "define china_ip6_route")" ]; then
-            LOG_OUT "Tip: Detected that the Chnroute Cidr List Format is wrong, Ready to Reformat..."
-            /usr/share/openclash/openclash_chnroute.sh
+            LOG_OUT "Tip: Detected that the Chnroute Cidr List Format is wrong..."
             if [ -z "$(cat "$chnr_path" |grep "define china_ip_route")" ] || [ -z "$(cat "$chnr6_path" |grep "define china_ip6_route")" ]; then
                start_fail
             fi
          fi
       else
          if [ -n "$(cat "$chnr_path" |grep "define china_ip_route")" ] || [ -n "$(cat "$chnr6_path" |grep "define china_ip6_route")" ]; then
-            LOG_OUT "Tip: Detected that the Chnroute Cidr List Format is wrong, Ready to Reformat..."
-            /usr/share/openclash/openclash_chnroute.sh
+            LOG_OUT "Tip: Detected that the Chnroute Cidr List Format is wrong..."
             if [ -n "$(cat "$chnr_path" |grep "define china_ip_route")" ] || [ -n "$(cat "$chnr6_path" |grep "define china_ip6_route")" ]; then
                start_fail
             fi
@@ -2862,11 +2809,6 @@ stop()
    watchdog_pids=$(unify_ps_pids "openclash_watchdog.sh")
    for watchdog_pid in $watchdog_pids; do
       kill -9 "$watchdog_pid" >/dev/null 2>&1
-   done >/dev/null 2>&1
-   
-   streaming_unlock_pids=$(unify_ps_pids "openclash_streaming_unlock.lua")
-   for streaming_unlock_pid in $streaming_unlock_pids; do
-      kill -9 "$streaming_unlock_pid" >/dev/null 2>&1
    done >/dev/null 2>&1
    
    LOG_OUT "Step 4: Close The Clash Core Process..."

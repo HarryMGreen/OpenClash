@@ -19,23 +19,9 @@ function index()
 	entry({"admin", "services", "openclash", "del_start_log"},call("action_del_start_log"))
 	entry({"admin", "services", "openclash", "close_all_connection"},call("action_close_all_connection"))
 	entry({"admin", "services", "openclash", "reload_firewall"},call("action_reload_firewall"))
-	entry({"admin", "services", "openclash", "update_subscribe"},call("action_update_subscribe"))
-	entry({"admin", "services", "openclash", "update_other_rules"},call("action_update_other_rules"))
 	entry({"admin", "services", "openclash", "update_geoip"},call("action_update_geoip"))
 	entry({"admin", "services", "openclash", "update_geosite"},call("action_update_geosite"))
-	entry({"admin", "services", "openclash", "lastversion"},call("action_lastversion"))
-	entry({"admin", "services", "openclash", "save_corever_branch"},call("action_save_corever_branch"))
-	entry({"admin", "services", "openclash", "update"},call("action_update"))
-	entry({"admin", "services", "openclash", "update_info"},call("action_update_info"))
-	entry({"admin", "services", "openclash", "update_ma"},call("action_update_ma"))
-	entry({"admin", "services", "openclash", "opupdate"},call("action_opupdate"))
-	entry({"admin", "services", "openclash", "coreupdate"},call("action_coreupdate"))
 	entry({"admin", "services", "openclash", "flush_fakeip_cache"}, call("action_flush_fakeip_cache"))
-	entry({"admin", "services", "openclash", "download_rule"}, call("action_download_rule"))
-	entry({"admin", "services", "openclash", "download_netflix_domains"}, call("action_download_netflix_domains"))
-	entry({"admin", "services", "openclash", "download_disney_domains"}, call("action_download_disney_domains"))
-	entry({"admin", "services", "openclash", "catch_netflix_domains"}, call("action_catch_netflix_domains"))
-	entry({"admin", "services", "openclash", "write_netflix_domains"}, call("action_write_netflix_domains"))
 	entry({"admin", "services", "openclash", "restore"}, call("action_restore_config"))
 	entry({"admin", "services", "openclash", "backup"}, call("action_backup"))
 	entry({"admin", "services", "openclash", "backup_ex_core"}, call("action_backup_ex_core"))
@@ -44,11 +30,8 @@ function index()
 	entry({"admin", "services", "openclash", "backup_only_rule"}, call("action_backup_only_rule"))
 	entry({"admin", "services", "openclash", "backup_only_proxy"}, call("action_backup_only_proxy"))
 	entry({"admin", "services", "openclash", "remove_all_core"}, call("action_remove_all_core"))
-	entry({"admin", "services", "openclash", "one_key_update"}, call("action_one_key_update"))
-	entry({"admin", "services", "openclash", "one_key_update_check"}, call("action_one_key_update_check"))
 	entry({"admin", "services", "openclash", "switch_mode"}, call("action_switch_mode"))
 	entry({"admin", "services", "openclash", "op_mode"}, call("action_op_mode"))
-	entry({"admin", "services", "openclash", "sub_info_get"}, call("sub_info_get"))
 	entry({"admin", "services", "openclash", "config_name"}, call("action_config_name"))
 	entry({"admin", "services", "openclash", "switch_config"}, call("action_switch_config"))
 	entry({"admin", "services", "openclash", "toolbar_show"}, call("action_toolbar_show"))
@@ -61,13 +44,9 @@ function index()
 	entry({"admin", "services", "openclash", "rule_mode"}, call("action_rule_mode"))
 	entry({"admin", "services", "openclash", "switch_rule_mode"}, call("action_switch_rule_mode"))
 	entry({"admin", "services", "openclash", "switch_run_mode"}, call("action_switch_run_mode"))
-	entry({"admin", "services", "openclash", "dashboard_type"}, call("action_dashboard_type"))
-	entry({"admin", "services", "openclash", "switch_dashboard"}, call("action_switch_dashboard"))
 	entry({"admin", "services", "openclash", "get_run_mode"}, call("action_get_run_mode"))
 	entry({"admin", "services", "openclash", "create_file"}, call("create_file"))
 	entry({"admin", "services", "openclash", "rename_file"}, call("rename_file"))
-	entry({"admin", "services", "openclash", "manual_stream_unlock_test"}, call("manual_stream_unlock_test"))
-	entry({"admin", "services", "openclash", "all_proxies_stream_test"}, call("all_proxies_stream_test"))
 	entry({"admin", "services", "openclash", "settings"},cbi("openclash/settings"),_("Global Settings"), 30).leaf = true
 	entry({"admin", "services", "openclash", "servers"},cbi("openclash/servers"),_("Servers and Groups"), 40).leaf = true
 	entry({"admin", "services", "openclash", "other-rules-edit"},cbi("openclash/other-rules-edit"), nil).leaf = true
@@ -79,8 +58,6 @@ function index()
 	entry({"admin", "services", "openclash", "proxy-provider-file-manage"},form("openclash/proxy-provider-file-manage"), nil).leaf = true
 	entry({"admin", "services", "openclash", "rule-providers-file-manage"},form("openclash/rule-providers-file-manage"), nil).leaf = true
 	entry({"admin", "services", "openclash", "game-rules-file-manage"},form("openclash/game-rules-file-manage"), nil).leaf = true
-	entry({"admin", "services", "openclash", "config-subscribe"},cbi("openclash/config-subscribe"),_("Config Update"), 60).leaf = true
-	entry({"admin", "services", "openclash", "config-subscribe-edit"},cbi("openclash/config-subscribe-edit"), nil).leaf = true
 	entry({"admin", "services", "openclash", "servers-config"},cbi("openclash/servers-config"), nil).leaf = true
 	entry({"admin", "services", "openclash", "groups-config"},cbi("openclash/groups-config"), nil).leaf = true
 	entry({"admin", "services", "openclash", "proxy-provider-config"},cbi("openclash/proxy-provider-config"), nil).leaf = true
@@ -93,21 +70,6 @@ local fs = require "luci.openclash"
 local json = require "luci.jsonc"
 local uci = require("luci.model.uci").cursor()
 local datatype = require "luci.cbi.datatypes"
-local opkg
-if pcall(require, "luci.model.ipkg") then
-	opkg = require "luci.model.ipkg"
-end
-
-local core_path_mode = uci:get("openclash", "config", "small_flash_memory")
-if core_path_mode ~= "1" then
-	dev_core_path="/etc/openclash/core/clash"
-	tun_core_path="/etc/openclash/core/clash_tun"
-	meta_core_path="/etc/openclash/core/clash_meta"
-else
-	dev_core_path="/tmp/etc/openclash/core/clash"
-	tun_core_path="/tmp/etc/openclash/core/clash_tun"
-	meta_core_path="/tmp/etc/openclash/core/clash_meta"
-end
 
 local function is_running()
 	return luci.sys.call("pidof clash >/dev/null") == 0
@@ -125,9 +87,6 @@ local function is_watchdog()
 	return process_status("openclash_watchdog.sh")
 end
 
-local function is_start()
-	return process_status("/etc/init.d/openclash")
-end
 
 local function cn_port()
 	return uci:get("openclash", "config", "cn_port")
@@ -192,11 +151,6 @@ local function db_foward_ssl()
 	return uci:get("openclash", "config", "dashboard_forward_ssl") or 0
 end
 
-local function check_lastversion()
-	luci.sys.exec("bash /usr/share/openclash/openclash_version.sh 2>/dev/null")
-	return luci.sys.exec("sed -n '/^https:/,$p' /tmp/openclash_last_version 2>/dev/null")
-end
-
 local function startlog()
 	local info = ""
 	local line_trans = ""
@@ -214,107 +168,6 @@ local function startlog()
 	return line_trans
 end
 
-local function coremodel()
-	if opkg and opkg.info("libc") and opkg.info("libc")["libc"] then
-		return opkg.info("libc")["libc"]["Architecture"]
-	else
-		return luci.sys.exec("rm -f /var/lock/opkg.lock && opkg status libc 2>/dev/null |grep 'Architecture' |awk -F ': ' '{print $2}' 2>/dev/null")
-	end
-end
-
-local function corecv()
-	if not nixio.fs.access(dev_core_path) then
-		return "0"
-	else
-		return luci.sys.exec(string.format("%s -v 2>/dev/null |awk -F ' ' '{print $2}'",dev_core_path))
-	end
-end
-
-local function coretuncv()
-	if not nixio.fs.access(tun_core_path) then
-		return "0"
-	else
-		return luci.sys.exec(string.format("%s -v 2>/dev/null |awk -F ' ' '{print $2}'",tun_core_path))
-	end
-end
-
-local function coremetacv()
-	if not nixio.fs.access(meta_core_path) then
-		return "0"
-	else
-		return luci.sys.exec(string.format("%s -v 2>/dev/null |awk -F ' ' '{print $3}'",meta_core_path))
-	end
-end
-
-local function corelv()
-	luci.sys.call("bash /usr/share/openclash/clash_version.sh")
-	local core_lv = luci.sys.exec("sed -n 1p /tmp/clash_last_version 2>/dev/null")
-	local core_tun_lv = luci.sys.exec("sed -n 2p /tmp/clash_last_version 2>/dev/null")
-	local core_meta_lv = luci.sys.exec("sed -n 3p /tmp/clash_last_version 2>/dev/null")
-	return core_lv .. "," .. core_tun_lv .. "," .. core_meta_lv
-end
-
-local function opcv()
-	if opkg and opkg.info("luci-app-openclash") and opkg.info("luci-app-openclash")["luci-app-openclash"] then
-		return "v" .. opkg.info("luci-app-openclash")["luci-app-openclash"]["Version"]
-	else
-		return luci.sys.exec("rm -f /var/lock/opkg.lock && opkg status luci-app-openclash 2>/dev/null |grep 'Version' |awk -F 'Version: ' '{print \"v\"$2}'")
-	end
-end
-
-local function oplv()
-	local new = luci.sys.call(string.format("bash /usr/share/openclash/openclash_version.sh"))
-	local oplv = luci.sys.exec("sed -n 1p /tmp/openclash_last_version 2>/dev/null")
-	return oplv .. "," .. new
-end
-
-local function opup()
-	luci.sys.call("rm -rf /tmp/*_last_version 2>/dev/null && bash /usr/share/openclash/openclash_version.sh >/dev/null 2>&1")
-	return luci.sys.call("bash /usr/share/openclash/openclash_update.sh >/dev/null 2>&1 &")
-end
-
-local function coreup()
-	uci:set("openclash", "config", "enable", "1")
-	uci:commit("openclash")
-	local type = luci.http.formvalue("core_type")
-	luci.sys.call("rm -rf /tmp/*_last_version 2>/dev/null && bash /usr/share/openclash/clash_version.sh >/dev/null 2>&1")
-	return luci.sys.call(string.format("/usr/share/openclash/openclash_core.sh '%s' >/dev/null 2>&1 &", type))
-end
-
-local function corever()
-	return uci:get("openclash", "config", "core_version")
-end
-
-local function release_branch()
-	return uci:get("openclash", "config", "release_branch")
-end
-
-local function save_corever_branch()
-	if luci.http.formvalue("core_ver") then
-		uci:set("openclash", "config", "core_version", luci.http.formvalue("core_ver"))
-	end
-	if luci.http.formvalue("release_branch") then
-		uci:set("openclash", "config", "release_branch", luci.http.formvalue("release_branch"))
-	end
-	uci:commit("openclash")
-	return "success"
-end
-
-local function upchecktime()
-	local corecheck = os.date("%Y-%m-%d %H:%M:%S",fs.mtime("/tmp/clash_last_version"))
-	local opcheck
-	if not corecheck or corecheck == "" then
-    	opcheck = os.date("%Y-%m-%d %H:%M:%S",fs.mtime("/tmp/openclash_last_version"))
-    	if not opcheck or opcheck == "" then
-        	return "1"
-    	else
-        	return opcheck
-    	end
-	else
-    	return corecheck
-	end
-end
-
 local function historychecktime()
 	local CONFIG_FILE = uci:get("openclash", "config", "config_path")
 	if not CONFIG_FILE then return "0" end
@@ -325,22 +178,6 @@ local function historychecktime()
 	else
 		return os.date("%Y-%m-%d %H:%M:%S",fs.mtime(HISTORY_PATH)) or os.date("%Y-%m-%d %H:%M:%S",fs.mtime(HISTORY_PATH_OLD))
 	end
-end
-
-function download_rule()
-	local filename = luci.http.formvalue("filename")
-	local state = luci.sys.call(string.format('/usr/share/openclash/openclash_download_rule_list.sh "%s" >/dev/null 2>&1',filename))
-	return state
-end
-
-function download_disney_domains()
-	local state = luci.sys.call(string.format('/usr/share/openclash/openclash_download_rule_list.sh "%s" >/dev/null 2>&1',"disney_domains"))
-	return state
-end
-
-function download_netflix_domains()
-	local state = luci.sys.call(string.format('/usr/share/openclash/openclash_download_rule_list.sh "%s" >/dev/null 2>&1',"netflix_domains"))
-	return state
 end
 
 function action_flush_fakeip_cache()
@@ -375,10 +212,6 @@ function action_remove_all_core()
 	luci.sys.call("rm -rf /etc/openclash/core/* >/dev/null 2>&1")
 end
 
-function action_one_key_update()
-  return luci.sys.call("bash /usr/share/openclash/openclash_update.sh 'one_key_update' >/dev/null 2>&1 &")
-end
-
 local function config_name()
 	local e,a={}
 	for t,o in ipairs(fs.glob("/etc/openclash/config/*"))do
@@ -404,76 +237,6 @@ function action_switch_config()
 	uci:commit("openclash")
 end
 
-function sub_info_get()
-	local filename, sub_url, sub_info, info, upload, download, total, expire, http_code, len, percent, day_left, day_expire
-	filename = luci.http.formvalue("filename")
-	sub_info = ""
-	if filename and not is_start() then
-		uci:foreach("openclash", "config_subscribe",
-			function(s)
-				if s.name == filename and s.address and string.find(s.address, "http") then
-					_, len = string.gsub(s.address, '[^\n]+', "")
-					if len and len > 1 then return end
-					sub_url = s.address
-					info = luci.sys.exec(string.format("curl -sLI -X GET -m 10 -w 'http_code='%%{http_code} -H 'User-Agent: Clash' '%s'", sub_url))
-					if not info or tonumber(string.sub(string.match(info, "http_code=%d+"), 11, -1)) ~= 200 then
-						info = luci.sys.exec(string.format("curl -sLI -X GET -m 10 -w 'http_code='%%{http_code} -H 'User-Agent: Quantumultx' '%s'", sub_url))
-					end
-					if info then
-						http_code=string.sub(string.match(info, "http_code=%d+"), 11, -1)
-						if tonumber(http_code) == 200 then
-							info = string.lower(info)
-							if string.find(info, "subscription%-userinfo") then
-								info = luci.sys.exec("echo '%s' |grep 'subscription-userinfo'" %info)
-								upload = string.sub(string.match(info, "upload=%d+"), 8, -1) or nil
-								download = string.sub(string.match(info, "download=%d+"), 10, -1) or nil
-								total = tonumber(string.format("%.1f",string.sub(string.match(info, "total=%d+"), 7, -1))) or nil
-								used = tonumber(string.format("%.1f",(upload + download))) or nil
-								if string.match(info, "expire=%d+") then
-									day_expire = tonumber(string.sub(string.match(info, "expire=%d+"), 8, -1)) or nil
-								end
-								expire = os.date("%Y-%m-%d", day_expire) or "null"
-								if day_expire and os.time() <= day_expire then
-									day_left = math.ceil((day_expire - os.time()) / (3600*24))
-								elseif day_expire == nil then
-									day_left = "null"
-								else
-									day_left = 0
-								end
-								
-								if used and total and used < total then
-									percent = string.format("%.1f",((total-used)/total)*100) or nil
-								elseif used == nil or total == nil or total == 0 then
-									percent = 100
-								else
-									percent = 0
-								end
-								total = fs.filesize(total) or "null"
-								used = fs.filesize(used) or "null"
-								sub_info = "Successful"
-							else
-								sub_info = "No Sub Info Found"
-							end
-						end
-					end
-				end
-			end
-		)
-		if not sub_url then
-			sub_info = "No Sub Info Found"
-		end
-	end
-	luci.http.prepare_content("application/json")
-	luci.http.write_json({
-		http_code = http_code,
-		sub_info = sub_info,
-		used = used,
-		total = total,
-		percent = percent,
-		day_left = day_left,
-		expire = expire;
-	})
-end
 
 function action_rule_mode()
 	local mode, info, core_type
@@ -687,60 +450,6 @@ function action_config_name()
 	})
 end
 
-function action_save_corever_branch()
-	luci.http.prepare_content("application/json")
-	luci.http.write_json({
-		save_corever_branch = save_corever_branch();
-	})
-end
-
-function action_one_key_update_check()
-	luci.sys.call("rm -rf /tmp/*_last_version 2>/dev/null")
-	luci.http.prepare_content("application/json")
-	luci.http.write_json({
-		corever = corever(),
-		corelv = corelv(),
-		oplv = oplv();
-	})
-end
-
-function action_dashboard_type()
-	local dashboard_type = uci:get("openclash", "config", "dashboard_type") or "Official"
-	local yacd_type = uci:get("openclash", "config", "yacd_type") or "Official"
-	luci.http.prepare_content("application/json")
-	luci.http.write_json({
-		dashboard_type = dashboard_type,
-		yacd_type = yacd_type;
-	})
-end
-
-function action_switch_dashboard()
-	local switch_name = luci.http.formvalue("name")
-	local switch_type = luci.http.formvalue("type")
-	local state = luci.sys.call(string.format('/usr/share/openclash/openclash_download_dashboard.sh "%s" "%s" >/dev/null 2>&1', switch_name, switch_type))
-	if switch_name == "Dashboard" and tonumber(state) == 1 then
-		if switch_type == "Official" then
-			uci:set("openclash", "config", "dashboard_type", "Official")
-			uci:commit("openclash")
-		else
-			uci:set("openclash", "config", "dashboard_type", "Meta")
-			uci:commit("openclash")
-		end
-	elseif tonumber(state) == 1 then
-		if switch_type == "Official" then
-			uci:set("openclash", "config", "yacd_type", "Official")
-			uci:commit("openclash")
-		else
-			uci:set("openclash", "config", "yacd_type", "Meta")
-			uci:commit("openclash")
-		end
-	end
-	luci.http.prepare_content("application/json")
-	luci.http.write_json({
-		download_state = state;
-	})
-end
-
 function action_op_mode()
 	local op_mode = uci:get("openclash", "config", "operation_mode")
 	luci.http.prepare_content("application/json")
@@ -794,62 +503,10 @@ function action_state()
 	})
 end
 
-function action_lastversion()
-	luci.http.prepare_content("application/json")
-	luci.http.write_json({
-			lastversion = check_lastversion();
-	})
-end
-
 function action_start()
 	luci.http.prepare_content("application/json")
 	luci.http.write_json({
 			startlog = startlog();
-	})
-end
-
-function action_update()
-	luci.http.prepare_content("application/json")
-	luci.http.write_json({
-			corecv = corecv(),
-			coretuncv = coretuncv(),
-			coremetacv = coremetacv(),
-			coremodel = coremodel(),
-			opcv = opcv(),
-			upchecktime = upchecktime(),
-			corelv = corelv(),
-			oplv = oplv();
-	})
-end
-
-function action_update_info()
-	luci.http.prepare_content("application/json")
-	luci.http.write_json({
-			corever = corever(),
-			release_branch = release_branch();
-	})
-end
-
-function action_update_ma()
-	luci.http.prepare_content("application/json")
-	luci.http.write_json({
-			oplv = oplv(),
-			corelv = corelv(),
-			corever = corever();
-	})
-end
-
-function action_opupdate()
-	luci.http.prepare_content("application/json")
-	luci.http.write_json({
-			opup = opup();
-	})
-end
-
-function action_coreupdate()
-	luci.http.prepare_content("application/json")
-	luci.http.write_json({
-			coreup = coreup();
 	})
 end
 
@@ -861,14 +518,6 @@ function action_reload_firewall()
 	return luci.sys.call("/etc/init.d/openclash reload 'firewall'")
 end
 
-function action_update_subscribe()
-	fs.unlink("/tmp/Proxy_Group")
-	return luci.sys.call("/usr/share/openclash/openclash.sh >/dev/null 2>&1")
-end
-
-function action_update_other_rules()
-	return luci.sys.call("/usr/share/openclash/openclash_rule.sh >/dev/null 2>&1")
-end
 
 function action_update_geoip()
 	return luci.sys.call("/usr/share/openclash/openclash_ipdb.sh >/dev/null 2>&1")
@@ -876,27 +525,6 @@ end
 
 function action_update_geosite()
 	return luci.sys.call("/usr/share/openclash/openclash_geosite.sh >/dev/null 2>&1")
-end
-
-function action_download_rule()
-	luci.http.prepare_content("application/json")
-	luci.http.write_json({
-		rule_download_status = download_rule();
-	})
-end
-
-function action_download_netflix_domains()
-	luci.http.prepare_content("application/json")
-	luci.http.write_json({
-		rule_download_status = download_netflix_domains();
-	})
-end
-
-function action_download_disney_domains()
-	luci.http.prepare_content("application/json")
-	luci.http.write_json({
-		rule_download_status = download_disney_domains();
-	})
 end
 
 function action_refresh_log()
@@ -985,64 +613,6 @@ end
 function action_del_start_log()
 	luci.sys.exec(": > /tmp/openclash_start.log")
 	return
-end
-
-function split(str,delimiter)
-	local dLen = string.len(delimiter)
-	local newDeli = ''
-	for i=1,dLen,1 do
-		newDeli = newDeli .. "["..string.sub(delimiter,i,i).."]"
-	end
-
-	local locaStart,locaEnd = string.find(str,newDeli)
-	local arr = {}
-	local n = 1
-	while locaStart ~= nil
-	do
-		if locaStart>0 then
-			arr[n] = string.sub(str,1,locaStart-1)
-			n = n + 1
-		end
-
-		str = string.sub(str,locaEnd+1,string.len(str))
-		locaStart,locaEnd = string.find(str,newDeli)
-	end
-	if str ~= nil then
-		arr[n] = str
-	end
-	return arr
-end
-
-function action_write_netflix_domains()
-	local domains = luci.http.formvalue("domains")
-	local dustom_file = "/etc/openclash/custom/openclash_custom_netflix_domains.list"
-	local file = io.open(dustom_file, "a+")
-	file:seek("set")
-	local domain = file:read("*a")
-	for v, k in pairs(split(domains,"\n")) do
-		if not string.find(domain,k,1,true) then
-			file:write(k.."\n")
-		end
-	end
-	file:close()
-	return
-end
-
-function action_catch_netflix_domains()
-	local cmd = "/usr/share/openclash/openclash_debug_getcon.lua 'netflix-nflxvideo'"
-	luci.http.prepare_content("text/plain")
-	local util = io.popen(cmd)
-	if util and util ~= "" then
-		while true do
-			local ln = util:read("*l")
-			if not ln then break end
-			luci.http.write(ln)
-			luci.http.write(",")
-		end
-		util:close()
-		return
-	end
-	luci.http.status(500, "Bad address")
 end
 
 function action_diag_connection()
@@ -1249,12 +819,6 @@ function rename_file()
 				fs.rename(old_backup_file_path, new_backup_file_path)
 			end
 			
-			uci:foreach("openclash", "config_subscribe",
-			function(s)
-				if s.name == fs.filename(old_file_name) and fs.filename(new_file_name) ~= new_file_name then
-					uci:set("openclash", s[".name"], "name", fs.filename(new_file_name))
-				end
-			end)
 			
 			uci:foreach("openclash", "other_rules",
 			function(s)
@@ -1312,62 +876,6 @@ function rename_file()
 		luci.http.status(500, "Rename File Faild")
 	end
 	return
-end
-
-function manual_stream_unlock_test()
-	local type = luci.http.formvalue("type")
-	local cmd = string.format('/usr/share/openclash/openclash_streaming_unlock.lua "%s"', type)
-	local line_trans
-	luci.http.prepare_content("text/plain; charset=utf-8")
-	local util = io.popen(cmd)
-	if util and util ~= "" then
-		while true do
-			local ln = util:read("*l")
-			if ln then
-				if not string.find (ln, "【") or not string.find (ln, "】") then
-					line_trans = trans_line_nolabel(ln)
-   				else
-   					line_trans = trans_line(ln)
-   				end
-				luci.http.write(line_trans)
-				luci.http.write("\n")
-			end
-			if not process_status("openclash_streaming_unlock.lua "..type) or not process_status("openclash_streaming_unlock.lua ") then
-				break
-			end
-		end
-		util:close()
-		return
-	end
-	luci.http.status(500, "Something Wrong While Testing...")
-end
-
-function all_proxies_stream_test()
-	local type = luci.http.formvalue("type")
-	local cmd = string.format('/usr/share/openclash/openclash_streaming_unlock.lua "%s" "%s"', type, "all")
-	local line_trans
-	luci.http.prepare_content("text/plain; charset=utf-8")
-	local util = io.popen(cmd)
-	if util and util ~= "" then
-		while true do
-			local ln = util:read("*l")
-			if ln then
-				if not string.find (ln, "【") or not string.find (ln, "】") then
-					line_trans = trans_line_nolabel(ln)
-   				else
-   					line_trans = trans_line(ln)
-   				end
-				luci.http.write(line_trans)
-				luci.http.write("\n")
-			end
-			if not process_status("openclash_streaming_unlock.lua "..type) or not process_status("openclash_streaming_unlock.lua ") then
-				break
-			end
-		end
-		util:close()
-		return
-	end
-	luci.http.status(500, "Something Wrong While Testing...")
 end
 
 function trans_line_nolabel(data)
