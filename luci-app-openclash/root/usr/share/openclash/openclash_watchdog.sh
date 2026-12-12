@@ -107,12 +107,11 @@ if [ "$enable" -eq 1 ]; then
          [ -n "$CONFIG_BASENAME" ] && CONFIG_FILE="/etc/openclash/$CONFIG_BASENAME"
          core_type=$(uci -q get openclash.config.core_type)
          touch /tmp/openclash.log 2>/dev/null
-         chmod o+w /etc/openclash/proxy_provider/* 2>/dev/null
-         chmod o+w /etc/openclash/rule_provider/* 2>/dev/null
-         chmod o+w /etc/openclash/history/* 2>/dev/null
-         chmod o+w /tmp/openclash.log 2>/dev/null
-         chmod o+w /etc/openclash/cache.db 2>/dev/null
-         chown nobody:nogroup /etc/openclash/core/* 2>/dev/null
+         #Let the nobody-run core own the files it must write (not world-writable);
+         #keep core binaries root-owned, world-executable, without the setuid bit
+         chown nobody:nogroup /etc/openclash/proxy_provider/* /etc/openclash/rule_provider/* /etc/openclash/history/* /tmp/openclash.log /etc/openclash/cache.db 2>/dev/null
+         chown root:root /etc/openclash/core/* 2>/dev/null
+         chmod 755 /etc/openclash/core/* 2>/dev/null
          capabilties="cap_sys_resource,cap_dac_override,cap_net_raw,cap_net_bind_service,cap_net_admin,cap_sys_ptrace"
          capsh --caps="${capabilties}+eip" -- -c "capsh --user=nobody --addamb='${capabilties}' -- -c 'nohup $CLASH -d $CLASH_CONFIG -f \"$CONFIG_FILE\" >> $LOG_FILE 2>&1 &'" >> $LOG_FILE 2>&1
 	      sleep 3

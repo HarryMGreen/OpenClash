@@ -33,9 +33,12 @@ RAW_CONFIG_FILE=$(uci -q get openclash.config.config_path)
 CONFIG_FILE="/etc/openclash/$(uci -q get openclash.config.config_path |awk -F '/' '{print $5}' 2>/dev/null)"
 core_type=$(uci -q get openclash.config.core_version)
 cpu_model=$(opkg status libc 2>/dev/null |grep 'Architecture' |awk -F ': ' '{print $2}' 2>/dev/null)
-core_version=$(/etc/openclash/core/clash -v 2>/dev/null |awk -F ' ' '{print $2}' 2>/dev/null)
-core_tun_version=$(/etc/openclash/core/clash_tun -v 2>/dev/null |awk -F ' ' '{print $2}' 2>/dev/null)
-core_meta_version=$(/etc/openclash/core/clash_meta -v 2>/dev/null |awk -F ' ' '{print $3}' 2>/dev/null)
+#Version checks run as nobody: root must never execute the core binaries
+#directly (they are world-executable; the running core is launched via
+#capsh as nobody by init.d/watchdog)
+core_version=$(capsh --user=nobody -- -c "/etc/openclash/core/clash -v" 2>/dev/null |awk -F ' ' '{print $2}' 2>/dev/null)
+core_tun_version=$(capsh --user=nobody -- -c "/etc/openclash/core/clash_tun -v" 2>/dev/null |awk -F ' ' '{print $2}' 2>/dev/null)
+core_meta_version=$(capsh --user=nobody -- -c "/etc/openclash/core/clash_meta -v" 2>/dev/null |awk -F ' ' '{print $3}' 2>/dev/null)
 servers_update=$(uci -q get openclash.config.servers_update)
 mix_proxies=$(uci -q get openclash.config.mix_proxies)
 op_version=$(opkg status luci-app-openclash 2>/dev/null |grep 'Version' |awk -F 'Version: ' '{print "v"$2}')

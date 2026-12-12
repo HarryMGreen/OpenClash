@@ -154,7 +154,7 @@ HTTP.setfilehandler(
 				else
 					os.execute(string.format("mv $(echo \"/etc/openclash/core/core/$(ls /etc/openclash/core/core/)\") '/etc/openclash/core/%s' >/dev/null 2>&1", fp))
 				end
-				os.execute("chmod 4755 /etc/openclash/core/%s >/dev/null 2>&1" %fp)
+				os.execute("chmod 755 /etc/openclash/core/%s >/dev/null 2>&1" %fp)
 				os.execute("rm -rf %s >/dev/null 2>&1" %core_dir)
 				um.value = translate("File saved to") .. ' "/etc/openclash/core/"'
 			elseif fp == "backup-file" then

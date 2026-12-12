@@ -591,9 +591,9 @@ do_run_file()
       fi
    fi
 
-   [ ! -x "$tun_core_path" ] && chmod 4755 "$tun_core_path" 2>/dev/null
-   [ ! -x "$dev_core_path" ] && chmod 4755 "$dev_core_path" 2>/dev/null
-   [ ! -x "$meta_core_path" ] && chmod 4755 "$meta_core_path" 2>/dev/null
+   [ ! -x "$tun_core_path" ] && chmod 755 "$tun_core_path" 2>/dev/null
+   [ ! -x "$dev_core_path" ] && chmod 755 "$dev_core_path" 2>/dev/null
+   [ ! -x "$meta_core_path" ] && chmod 755 "$meta_core_path" 2>/dev/null
   
    [ -f "$ipdb_path" ] && [ "$small_flash_memory" = "1" ] && {
       ln -s "$ipdb_path" /etc/openclash/Country.mmdb 2>/dev/null
@@ -702,12 +702,16 @@ start_run_core()
       kill_clash
       #防止赋权失败
       touch "/tmp/openclash.log" 2>/dev/null
-      chmod o+w /etc/openclash/proxy_provider/* 2>/dev/null
-      chmod o+w /etc/openclash/rule_provider/* 2>/dev/null
-      chmod o+w /etc/openclash/history/* 2>/dev/null
-      chmod o+w /etc/openclash/cache.db 2>/dev/null
-      chmod o+w /tmp/openclash.log 2>/dev/null
-      chown nobody:nogroup /etc/openclash/core/* 2>/dev/null
+      #Let the nobody-run core own the files it must write, without making
+      #them world-writable
+      chown nobody:nogroup /etc/openclash/proxy_provider/* /etc/openclash/rule_provider/* /etc/openclash/history/* /etc/openclash/cache.db /tmp/openclash.log 2>/dev/null
+      #Core binaries stay root-owned, world-executable and without the setuid
+      #bit: the running core gets its privileges via capsh below, and nobody
+      #must not be able to rewrite a binary that root executes (the version
+      #check in openclash_debug.sh). This also repairs installs upgraded from
+      #versions that chowned the cores to nobody.
+      chown root:root /etc/openclash/core/* 2>/dev/null
+      chmod 755 /etc/openclash/core/* 2>/dev/null
       #使用nobody启动内核方便代理路由自身流量
       capabilties="cap_sys_resource,cap_dac_override,cap_net_raw,cap_net_bind_service,cap_net_admin,cap_sys_ptrace"
       capsh --caps="${capabilties}+eip" -- -c "capsh --user=nobody --addamb='${capabilties}' -- -c 'nohup $CLASH -d $CLASH_CONFIG -f \"$CONFIG_FILE\" >> $LOG_FILE 2>&1 &'" >> $LOG_FILE 2>&1
