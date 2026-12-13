@@ -9,6 +9,17 @@ local PCDATA = require("luci.xml").pcdata
 local uci = require("luci.model.uci").cursor()
 local CHIF = "0"
 
+-- The ucode bridge (luci/ucodebridge.lua) does not expose `tostring` inside
+-- bridged Lua code; keep a fallback so this page renders on both engines.
+local tostring = tostring or function(v)
+	if v == nil then return "nil" end
+	local t = type(v)
+	if t == "string" then return v end
+	if t == "number" then return string.format("%.14g", v) end
+	if t == "boolean" then return v and "true" or "false" end
+	return t
+end
+
 font_green = [[<b style=color:green>]]
 font_off = [[</b>]]
 bold_on  = [[<strong>]]

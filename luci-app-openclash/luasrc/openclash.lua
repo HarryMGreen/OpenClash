@@ -34,6 +34,19 @@ local SYS   = require "luci.sys"
 local type  = type
 local string  = string
 
+-- The ucode bridge (luci/ucodebridge.lua) does not expose every Lua global
+-- inside bridged Lua modules: `tostring` is missing there. Capture it as a
+-- local with a fallback so the helper functions below keep working in both
+-- environments.
+local tostring = tostring or function(v)
+	if v == nil then return "nil" end
+	local t = type(v)
+	if t == "string" then return v end
+	if t == "number" then return string.format("%.14g", v) end
+	if t == "boolean" then return v and "true" or "false" end
+	return t
+end
+
 --- LuCI filesystem library.
 module "luci.openclash"
 
