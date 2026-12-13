@@ -442,4 +442,4 @@ end
 
 m:append(Template("openclash/config_editor"))
 
-return ful , form , p , m
+return ful , form , m
