@@ -3,8 +3,30 @@
 
 mkdir -p /tmp/lock 2>/dev/null
 chmod 700 /tmp/lock 2>/dev/null
-exec 878>"/tmp/lock/openclash_watchdog.lock" 2>/dev/null
-flock -n 878 2>/dev/null || exit 0
+# Single-instance guard. Replaces the 'flock -n <fd>' guard, which failed
+# CLOSED on busybox: its flock applet does not accept a bare fd number (it
+# treats it as a filename), so every watchdog instance exited here silently
+# and "Daemons" stayed Not Running after each restart. The pidfile claim is
+# atomic (noclobber = O_EXCL) and fails OPEN: a stale, garbage or unreadable
+# pidfile never blocks the watchdog; only a verifiably live watchdog does.
+WATCHDOG_PID_FILE="/tmp/lock/openclash_watchdog.pid"
+if ( set -o noclobber; echo "$$" > "$WATCHDOG_PID_FILE" ) 2>/dev/null; then
+   : # pidfile claimed, this instance is the watchdog
+else
+   old_pid=$(cat "$WATCHDOG_PID_FILE" 2>/dev/null)
+   case "$old_pid" in
+      ''|*[!0-9]*) rm -f "$WATCHDOG_PID_FILE" 2>/dev/null ;;
+      *)
+         if [ -d "/proc/$old_pid" ] && grep -q "openclash_watchdog" "/proc/$old_pid/cmdline" 2>/dev/null; then
+            exit 0 # another live watchdog owns the pidfile
+         fi
+         rm -f "$WATCHDOG_PID_FILE" 2>/dev/null
+         ;;
+   esac
+   # stale/garbage pidfile cleared; claim it again. Failure here means a
+   # concurrent instance just won the race and is alive, so exit.
+   ( set -o noclobber; echo "$$" > "$WATCHDOG_PID_FILE" ) 2>/dev/null || exit 0
+fi
 
 CLASH="/etc/openclash/clash"
 CLASH_CONFIG="/etc/openclash"
