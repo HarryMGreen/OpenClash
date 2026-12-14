@@ -29,14 +29,39 @@ LOCK_FILE=/tmp/lock/openclash.lock
 PROXY_FWMARK="0x162"
 PROXY_ROUTE_TABLE="0x162"
 
+# Atomic restart lock: a noclobber (O_EXCL) create records the holder's PID.
+# Replaces 'flock -x <fd>', which busybox's flock applet does not support (a
+# bare fd number is treated as a filename), so on OpenWrt the lock was never
+# actually taken and restarts/reloads ran unserialized. A lock left behind by
+# a killed script is cleared after a /proc liveness check, so it can never
+# wedge later restarts until reboot. Returns 0 when claimed, 1 when held by
+# another live openclash script.
 set_lock() {
-   exec 888>"$LOCK_FILE" 2>/dev/null
-   flock -x 888 2>/dev/null
+   mkdir -p /tmp/lock 2>/dev/null
+   if ( set -o noclobber; echo "$$" > "$LOCK_FILE" ) 2>/dev/null; then
+      return 0
+   fi
+   lock_pid=$(cat "$LOCK_FILE" 2>/dev/null)
+   case "$lock_pid" in
+      ''|*[!0-9]*) rm -f "$LOCK_FILE" 2>/dev/null ;;
+      *)
+         if [ -d "/proc/$lock_pid" ] && grep -q "init.d/openclash" "/proc/$lock_pid/cmdline" 2>/dev/null; then
+            return 1 # another live restart/reload/boot holds the lock
+         fi
+         rm -f "$LOCK_FILE" 2>/dev/null
+         ;;
+   esac
+   # stale lock cleared; claim again. Failure means a concurrent script just
+   # won the race and is alive, so report "held".
+   ( set -o noclobber; echo "$$" > "$LOCK_FILE" ) 2>/dev/null
 }
 
+# Remove the lock only when the caller owns it, so a path running without the
+# lock (e.g. a standalone stop) cannot delete an in-progress restart's lock.
+# Always returns 0 so existing 'del_lock && exit 0' chains keep working.
 del_lock() {
-   flock -u 888 2>/dev/null
-   rm -rf "$LOCK_FILE"
+   [ "$(cat "$LOCK_FILE" 2>/dev/null)" = "$$" ] && rm -f "$LOCK_FILE"
+   return 0
 }
 
 # Validate crontab time fields (day: 0-23, week: * or 0-6) so uci values
@@ -2748,11 +2773,9 @@ stop()
 
 restart()
 {
-   [ -f "$LOCK_FILE" ] && LOG_OUT "Warning: Multiple Restart Scripts Running, Exit..." && SLOG_CLEAN && exit 0
    mkdir -p /tmp/lock
    chmod 700 /tmp/lock
-   touch $LOCK_FILE
-   set_lock
+   set_lock || { LOG_OUT "Warning: Multiple Restart Scripts Running, Exit..."; SLOG_CLEAN; exit 0; }
    stop
    start
    del_lock
@@ -2763,7 +2786,9 @@ reload()
    enable=$(uci -q get openclash.config.enable)
    if pidof clash >/dev/null && [ "$enable" == "1" ] && [ "$1" == "firewall" ]; then
       LOG_OUT "Reload OpenClash Firewall Rules..."
-      set_lock
+      # A running restart/reload owns the lock; the restart applies the
+      # firewall rules itself, so skipping this reload is safe.
+      set_lock || { LOG_OUT "Warning: Another OpenClash Script Is Running, Skip Firewall Reload..."; SLOG_CLEAN; exit 0; }
       revert_firewall 2>/dev/null
       do_run_mode 2>/dev/null
       get_config 2>/dev/null
