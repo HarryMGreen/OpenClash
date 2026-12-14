@@ -2,15 +2,8 @@
 . /lib/functions.sh
 . /usr/share/openclash/log.sh
 
-set_lock() {
-   exec 876>"/tmp/lock/openclash_groups_get.lock" 2>/dev/null
-   flock -x 876 2>/dev/null
-}
-
-del_lock() {
-   flock -u 876 2>/dev/null
-   rm -rf "/tmp/lock/openclash_groups_get.lock"
-}
+OC_LOCK_FILE="/tmp/lock/openclash_groups_get.lock"
+. /usr/share/openclash/openclash_lock.sh
 
 ruby_read_hash()
 {

@@ -1,15 +1,8 @@
 #!/bin/sh
 . /usr/share/openclash/log.sh
 
-set_lock() {
-   exec 883>"/tmp/lock/openclash_cus_domian.lock" 2>/dev/null
-   flock -x 883 2>/dev/null
-}
-
-del_lock() {
-   flock -u 883 2>/dev/null
-   rm -rf "/tmp/lock/openclash_cus_domian.lock"
-}
+OC_LOCK_FILE="/tmp/lock/openclash_cus_domian.lock"
+. /usr/share/openclash/openclash_lock.sh
 
 set_lock
 

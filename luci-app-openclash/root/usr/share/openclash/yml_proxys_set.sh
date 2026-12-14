@@ -3,15 +3,8 @@
 . /usr/share/openclash/ruby.sh
 . /usr/share/openclash/log.sh
 
-set_lock() {
-   exec 886>"/tmp/lock/openclash_proxies_set.lock" 2>/dev/null
-   flock -x 886 2>/dev/null
-}
-
-del_lock() {
-   flock -u 886 2>/dev/null
-   rm -rf "/tmp/lock/openclash_proxies_set.lock"
-}
+OC_LOCK_FILE="/tmp/lock/openclash_proxies_set.lock"
+. /usr/share/openclash/openclash_lock.sh
 
 SERVER_FILE="/tmp/yaml_servers.yaml"
 servers_if_update=$(uci get openclash.config.servers_if_update 2>/dev/null)

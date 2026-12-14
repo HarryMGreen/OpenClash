@@ -2,15 +2,8 @@
 . /lib/functions.sh
 . /usr/share/openclash/log.sh
 
-set_lock() {
-   exec 875>"/tmp/lock/openclash_proxies_get.lock" 2>/dev/null
-   flock -x 875 2>/dev/null
-}
-
-del_lock() {
-   flock -u 875 2>/dev/null
-   rm -rf "/tmp/lock/openclash_proxies_get.lock"
-}
+OC_LOCK_FILE="/tmp/lock/openclash_proxies_get.lock"
+. /usr/share/openclash/openclash_lock.sh
 
 ruby_read_hash()
 {

@@ -2,15 +2,8 @@
 . /lib/functions.sh
 . /usr/share/openclash/ruby.sh
 
-set_lock() {
-   exec 885>"/tmp/lock/openclash_debug.lock" 2>/dev/null
-   flock -x 885 2>/dev/null
-}
-
-del_lock() {
-   flock -u 885 2>/dev/null
-   rm -rf "/tmp/lock/openclash_debug.lock"
-}
+OC_LOCK_FILE="/tmp/lock/openclash_debug.lock"
+. /usr/share/openclash/openclash_lock.sh
 
 DEBUG_LOG="/tmp/openclash_debug.log"
 LOGTIME=$(echo $(date "+%Y-%m-%d %H:%M:%S"))

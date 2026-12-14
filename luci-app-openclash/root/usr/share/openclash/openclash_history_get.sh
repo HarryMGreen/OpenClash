@@ -2,15 +2,8 @@
 . /lib/functions.sh
 . /usr/share/openclash/openclash_ps.sh
 
-set_lock() {
-   exec 881>"/tmp/lock/openclash_history_get.lock" 2>/dev/null
-   flock -x 881 2>/dev/null
-}
-
-del_lock() {
-   flock -u 881 2>/dev/null
-   rm -rf "/tmp/lock/openclash_history_get.lock"
-}
+OC_LOCK_FILE="/tmp/lock/openclash_history_get.lock"
+. /usr/share/openclash/openclash_lock.sh
 
 close_all_conection() {
    SECRET=$(uci -q get openclash.config.dashboard_password)

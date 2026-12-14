@@ -2,15 +2,8 @@
 . /lib/functions.sh
 . /usr/share/openclash/log.sh
 
-set_lock() {
-   exec 887>"/tmp/lock/openclash_groups_set.lock" 2>/dev/null
-   flock -x 887 2>/dev/null
-}
-
-del_lock() {
-   flock -u 887 2>/dev/null
-   rm -rf "/tmp/lock/openclash_groups_set.lock"
-}
+OC_LOCK_FILE="/tmp/lock/openclash_groups_set.lock"
+. /usr/share/openclash/openclash_lock.sh
 
 # Return 0 if the name contains characters that are unsafe inside the sed
 # scripts below (shell/sed metacharacters, newlines, carriage returns)
