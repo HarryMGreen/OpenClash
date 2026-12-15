@@ -1153,9 +1153,6 @@ msgstr "守护程序"
 msgid "Running Mode"
 msgstr "运行模式"
 
-msgid "Yacd Control Panel"
-msgstr "Yacd 控制面板"
-
 msgid "Dashboard Control Panel"
 msgstr "Dashboard 控制面板"
 
@@ -3102,9 +3099,6 @@ msgstr "切换至 Meta 版本"
 
 msgid "Switch(Update) Dashboard Version"
 msgstr "切换（更新） Dashboard 版本"
-
-msgid "Switch(Update) Yacd Version"
-msgstr "切换（更新） Yacd 版本"
 
 msgid "Downloading File..."
 msgstr "文件下载中..."
