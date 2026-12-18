@@ -1235,6 +1235,14 @@ if [ -n "$FW4" ]; then
       else
          nft 'add element inet fw4 localnetwork { 0.0.0.0/8, 127.0.0.0/8, 10.0.0.0/8, 169.254.0.0/16, 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4, 172.16.0.0/12, 100.64.0.0/10}'
       fi
+
+      #Fake-IP range: the localnetwork bypass rules below exclude this range,
+      #so fake-IP traffic is still captured even when the configured range
+      #sits inside a localnetwork block (e.g. 172.19.0.0/16 is within the
+      #default 172.16.0.0/12 element and would otherwise never reach the core)
+      nft 'add set inet fw4 openclash_fakeip { type ipv4_addr; flags interval; auto-merge; }' 2>/dev/null
+      nft 'flush set inet fw4 openclash_fakeip' 2>/dev/null
+      nft add element inet fw4 openclash_fakeip { "$fakeip_range" } 2>/dev/null
       
       if [ -n "$lan_ip_cidrs" ]; then
          for lan_ip_cidr in $lan_ip_cidrs; do
@@ -1306,7 +1314,7 @@ if [ -n "$FW4" ]; then
       #tcp
       nft 'add chain inet fw4 openclash' 2>/dev/null
       nft 'flush chain inet fw4 openclash' 2>/dev/null
-      nft 'add rule inet fw4 openclash ip daddr @localnetwork counter return' 2>/dev/null
+      nft 'add rule inet fw4 openclash ip daddr @localnetwork ip daddr != @openclash_fakeip counter return' 2>/dev/null
       if [ -z "$en_mode_tun" ] && [ "$en_mode" = "fake-ip" ]; then
           nft add rule inet fw4 openclash ip protocol tcp ip daddr { "$fakeip_range" } counter redirect to "$proxy_port" 2>/dev/null
       fi
@@ -1346,7 +1354,7 @@ if [ -n "$FW4" ]; then
             nft 'add chain inet fw4 openclash_upnp' 2>/dev/null
             nft 'flush chain inet fw4 openclash_upnp' 2>/dev/null
             upnp_exclude
-            nft 'add rule inet fw4 openclash_mangle ip daddr @localnetwork counter return' 2>/dev/null
+            nft 'add rule inet fw4 openclash_mangle ip daddr @localnetwork ip daddr != @openclash_fakeip counter return' 2>/dev/null
             nft 'add rule inet fw4 openclash_mangle udp dport 53 counter return' 2>/dev/null
             if [ "$en_mode" = "fake-ip" ]; then
                nft add rule inet fw4 openclash_mangle meta l4proto { udp } ip daddr { "$fakeip_range" } mark set "$PROXY_FWMARK" tproxy ip to 127.0.0.1:"$tproxy_port" counter accept 2>/dev/null
@@ -1404,7 +1412,7 @@ if [ -n "$FW4" ]; then
       if [ "$enable_redirect_dns" != "2" ] || [ "$router_self_proxy" = "1" ]; then
          nft 'add chain inet fw4 openclash_output' 2>/dev/null
          nft 'flush chain inet fw4 openclash_output' 2>/dev/null
-         nft 'add rule inet fw4 openclash_output ip daddr @localnetwork counter return' 2>/dev/null
+         nft 'add rule inet fw4 openclash_output ip daddr @localnetwork ip daddr != @openclash_fakeip counter return' 2>/dev/null
          nft 'add rule inet fw4 openclash_output ip saddr @localnetwork tcp sport @lan_ac_black_ports counter return' 2>/dev/null
 
          if [ "$en_mode" = "fake-ip" ]; then
@@ -1466,7 +1474,7 @@ if [ -n "$FW4" ]; then
       if [ "$enable_redirect_dns" != "2" ] || [ "$router_self_proxy" = "1" ]; then
          nft 'add chain inet fw4 openclash_mangle_output' 2>/dev/null
          nft 'flush chain inet fw4 openclash_mangle_output' 2>/dev/null
-         nft 'add rule inet fw4 openclash_mangle_output ip daddr @localnetwork counter return' 2>/dev/null
+         nft 'add rule inet fw4 openclash_mangle_output ip daddr @localnetwork ip daddr != @openclash_fakeip counter return' 2>/dev/null
          nft 'add rule inet fw4 openclash_mangle_output ip saddr @localnetwork meta l4proto {tcp,udp} th sport @lan_ac_black_ports counter return' 2>/dev/null
          if [ "$en_mode" = "fake-ip" ]; then
             if [ "$en_mode_tun" -eq 1 ]; then
@@ -1514,7 +1522,7 @@ if [ -n "$FW4" ]; then
 
       #其他流量
       nft 'add rule inet fw4 openclash_mangle meta l4proto {tcp,udp} iifname utun counter return' 2>/dev/null
-      nft 'add rule inet fw4 openclash_mangle ip daddr @localnetwork counter return' 2>/dev/null
+      nft 'add rule inet fw4 openclash_mangle ip daddr @localnetwork ip daddr != @openclash_fakeip counter return' 2>/dev/null
       nft 'add rule inet fw4 openclash_mangle ip saddr @localnetwork meta l4proto {tcp,udp} th sport @lan_ac_black_ports counter return' 2>/dev/null
       nft 'add rule inet fw4 openclash_mangle ip daddr @wan_ac_black_ips counter return' 2>/dev/null
       nft 'add rule inet fw4 openclash_mangle ip saddr @lan_ac_black_ips counter return' 2>/dev/null
@@ -1932,6 +1940,14 @@ else
          ipset add localnetwork 172.16.0.0/12
          ipset add localnetwork 100.64.0.0/10
       fi
+
+      #Fake-IP range: the localnetwork bypass rules below exclude this range,
+      #so fake-IP traffic is still captured even when the configured range
+      #sits inside a localnetwork block (e.g. 172.19.0.0/16 is within
+      #172.16.0.0/12 and would otherwise never reach the core)
+      ipset destroy openclash_fakeip >/dev/null 2>&1
+      ipset create openclash_fakeip hash:net
+      ipset add openclash_fakeip "$fakeip_range" 2>/dev/null
       
       if [ -n "$lan_ip_cidrs" ]; then
          for lan_ip_cidr in $lan_ip_cidrs; do
@@ -1983,7 +1999,7 @@ else
       #tcp
       iptables -t nat -N openclash
       iptables -t nat -F openclash
-      iptables -t nat -A openclash -m set --match-set localnetwork dst -j RETURN
+      iptables -t nat -A openclash -m set --match-set localnetwork dst -m set ! --match-set openclash_fakeip dst -j RETURN
       if [ -z "$en_mode_tun" ] && [ "$en_mode" = "fake-ip" ]; then
          iptables -t nat -A openclash -p tcp -d "$fakeip_range" -j REDIRECT --to-ports "$proxy_port"
       fi
@@ -2024,7 +2040,7 @@ else
             iptables -t mangle -N openclash_upnp
             iptables -t mangle -F openclash_upnp
             upnp_exclude
-            iptables -t mangle -A openclash -m set --match-set localnetwork dst -j RETURN
+            iptables -t mangle -A openclash -m set --match-set localnetwork dst -m set ! --match-set openclash_fakeip dst -j RETURN
             iptables -t mangle -A openclash -p udp --dport 53 -j RETURN >/dev/null 2>&1
             if [ "$en_mode" = "fake-ip" ]; then
                iptables -t mangle -A openclash -p udp -d "$fakeip_range" -j TPROXY --on-port "$tproxy_port" --tproxy-mark "$PROXY_FWMARK"
@@ -2082,7 +2098,7 @@ else
          if [ "$en_mode" = "fake-ip" ] && [ -z "$en_mode_tun" ]; then
             iptables -t nat -A openclash_output -m owner ! --uid-owner 65534 -p tcp -d "$fakeip_range" -j REDIRECT --to-ports "$proxy_port"
          fi
-         iptables -t nat -A openclash_output -m set --match-set localnetwork dst -j RETURN
+         iptables -t nat -A openclash_output -m set --match-set localnetwork dst -m set ! --match-set openclash_fakeip dst -j RETURN
          iptables -t nat -A openclash_output -m set --match-set localnetwork src -m set --match-set lan_ac_black_ports src -j RETURN >/dev/null 2>&1
          iptables -t nat -A openclash_output -m owner ! --uid-owner 65534 -m set --match-set wan_ac_black_ips dst -j RETURN >/dev/null 2>&1
          if [ "$en_mode" = "redir-host" ]; then
@@ -2140,7 +2156,7 @@ else
          if [ "$en_mode" = "fake-ip" ]; then
             iptables -t mangle -N openclash_output
             iptables -t mangle -F openclash_output
-            iptables -t mangle -A openclash_output -m set --match-set localnetwork dst -j RETURN
+            iptables -t mangle -A openclash_output -m set --match-set localnetwork dst -m set ! --match-set openclash_fakeip dst -j RETURN
             iptables -t mangle -A openclash_output -m set --match-set localnetwork src -m set --match-set lan_ac_black_ports src -j RETURN >/dev/null 2>&1
             if [ "$en_mode_tun" -eq 1 ]; then
                iptables -t mangle -A openclash_output -m owner ! --uid-owner 65534 -d "$fakeip_range" -j MARK --set-mark "$PROXY_FWMARK"
@@ -2167,7 +2183,7 @@ else
          elif [ "$en_mode" = "redir-host" ] && [ "$en_mode_tun" -eq 1 ]; then
             iptables -t mangle -N openclash_output
             iptables -t mangle -F openclash_output
-            iptables -t mangle -A openclash_output -m set --match-set localnetwork dst -j RETURN
+            iptables -t mangle -A openclash_output -m set --match-set localnetwork dst -m set ! --match-set openclash_fakeip dst -j RETURN
             iptables -t mangle -A openclash_output -m set --match-set localnetwork src -m set --match-set lan_ac_black_ports src -j RETURN >/dev/null 2>&1
             iptables -t mangle -A openclash_output -m owner ! --uid-owner 65534 -m set --match-set wan_ac_black_ips dst -j RETURN >/dev/null 2>&1
             iptables -t mangle -A openclash_output -m owner ! --uid-owner 65534 -m set ! --match-set common_ports dst -j RETURN >/dev/null 2>&1
@@ -2192,7 +2208,7 @@ else
       upnp_exclude
       #其他流量
       iptables -t mangle -A openclash -i utun -j RETURN >/dev/null 2>&1
-      iptables -t mangle -A openclash -m set --match-set localnetwork dst -j RETURN >/dev/null 2>&1
+      iptables -t mangle -A openclash -m set --match-set localnetwork dst -m set ! --match-set openclash_fakeip dst -j RETURN >/dev/null 2>&1
       iptables -t mangle -A openclash -m set --match-set localnetwork src -m set --match-set lan_ac_black_ports src -j RETURN >/dev/null 2>&1
       iptables -t mangle -A openclash -m set --match-set wan_ac_black_ips dst -j RETURN >/dev/null 2>&1
       iptables -t mangle -A openclash -m set --match-set lan_ac_black_ips src -j RETURN >/dev/null 2>&1
@@ -2533,7 +2549,7 @@ revert_firewall()
          nft delete chain inet fw4 handle ${handle}
       done >/dev/null 2>&1
 
-      for handle in $(nft -a list sets |grep -E "set localnetwork|china_ip|lan_ac_|wan_ac_black_|_google_dns_|common_ports" |awk -F '# handle ' '{print$2}'); do
+      for handle in $(nft -a list sets |grep -E "set localnetwork|openclash_fakeip|china_ip|lan_ac_|wan_ac_black_|_google_dns_|common_ports" |awk -F '# handle ' '{print$2}'); do
          nft delete set inet fw4 handle ${handle}
       done >/dev/null 2>&1
    else
@@ -2573,6 +2589,7 @@ revert_firewall()
       ipset destroy lan_block_google_dns_ipv6s >/dev/null 2>&1
 
       ipset destroy localnetwork >/dev/null 2>&1
+      ipset destroy openclash_fakeip >/dev/null 2>&1
       ipset destroy china_ip_route >/dev/null 2>&1
       ipset destroy china_ip_route_pass >/dev/null 2>&1
       ipset destroy lan_ac_white_ips >/dev/null 2>&1
