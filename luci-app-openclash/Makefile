@@ -77,6 +77,7 @@ define Build/Configure
 endef
 
 define Build/Compile
+	sh $(CURDIR)/tools/gen-version-badge.sh $(CURDIR)/Makefile $(PKG_BUILD_DIR)/root/www/luci-static/resources/openclash/img/version.svg
 endef
 
 define Package/$(PKG_NAME)/conffiles

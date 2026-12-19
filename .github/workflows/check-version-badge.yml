@@ -1,0 +1,21 @@
+name: Check version badge
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+jobs:
+  badge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Regenerate version badge from Makefile
+        run: sh luci-app-openclash/tools/gen-version-badge.sh
+      - name: Fail if committed badge is stale
+        run: |
+          if ! git diff --exit-code -- luci-app-openclash/root/www/luci-static/resources/openclash/img/version.svg; then
+            echo "::error::version.svg is out of sync with the Makefile. Run 'sh luci-app-openclash/tools/gen-version-badge.sh' and commit the result."
+            exit 1
+          fi
