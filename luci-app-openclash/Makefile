@@ -88,6 +88,10 @@ define Package/$(PKG_NAME)/preinst
 		cp -f "/etc/config/openclash" "/tmp/openclash.bak" >/dev/null 2>&1
 		cp -rf "/etc/openclash" "/tmp/openclash" >/dev/null 2>&1
 		cp -rf "/usr/share/openclash/ui/dashboard" "/tmp/openclash_dashboard" >/dev/null 2>&1
+		# Remember the enable state so uci-defaults can restore it on the
+		# first boot after an update (prerm also runs on upgrades).
+		mkdir -p /etc/openclash
+		uci -q get openclash.config.enable >/etc/openclash/.enable_before_update 2>/dev/null
 	fi
 	exit 0
 endef
@@ -97,8 +101,6 @@ endef
 
 define Package/$(PKG_NAME)/prerm
 #!/bin/sh
-	uci -q set openclash.config.enable=0
-	uci -q commit openclash
 	cp -f "/etc/config/openclash" "/tmp/openclash.bak" >/dev/null 2>&1
 	cp -rf "/etc/openclash" "/tmp/openclash" >/dev/null 2>&1
 	cp -rf "/usr/share/openclash/ui/dashboard" "/tmp/openclash_dashboard" >/dev/null 2>&1
@@ -107,6 +109,10 @@ endef
 
 define Package/$(PKG_NAME)/postrm
 #!/bin/sh
+	# postrm only runs on a real removal (upgrades run prerm/postinst),
+	# so this is where OpenClash gets disabled.
+	uci -q set openclash.config.enable=0
+	uci -q commit openclash
 	dnsmasqconfdir="$(uci -q get dhcp.@dnsmasq[0].confdir || echo '/tmp/dnsmasq.d')"
 	dnsmasqconfdir="${dnsmasqconfdir%*/}"
 	rm -rf /etc/openclash >/dev/null 2>&1

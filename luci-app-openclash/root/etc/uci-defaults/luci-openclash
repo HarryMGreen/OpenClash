@@ -182,7 +182,16 @@ if [ -z "$dash_secret" ] || [ "$dash_secret" = "123456" ]; then
 	[ -n "$new_secret" ] && uci -q set openclash.config.dashboard_password="$new_secret"
 fi
 
-uci -q set openclash.config.enable=0
+# This script re-runs on every boot after a package update. preinst saves the
+# enable state before an update; restore it here so updates don't disable
+# OpenClash. Only a genuine fresh install (no marker) starts disabled.
+if [ -f /etc/openclash/.enable_before_update ]; then
+	prev_enable=$(cat /etc/openclash/.enable_before_update 2>/dev/null)
+	rm -f /etc/openclash/.enable_before_update
+	[ -n "$prev_enable" ] && uci -q set openclash.config.enable="$prev_enable"
+else
+	uci -q set openclash.config.enable=0
+fi
 uci -q commit openclash
 
 rm -f /tmp/luci-indexcache
