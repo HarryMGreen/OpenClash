@@ -1,8 +1,12 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-openclash
-PKG_VERSION:=0.45.88
-PKG_RELEASE:=beta
+# apk (OpenWrt's package manager) requires versions to match
+# digit{.digit}[_suffix][-rN]; "0.45.88-beta" as PKG_RELEASE yields the
+# invalid "0.45.88-rbeta". Express the beta channel as apk's native
+# prerelease suffix instead (version.c allows "_beta").
+PKG_VERSION:=0.45.88_beta
+PKG_RELEASE:=
 PKG_MAINTAINER:=vernesong <https://github.com/vernesong/OpenClash>
 
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)
