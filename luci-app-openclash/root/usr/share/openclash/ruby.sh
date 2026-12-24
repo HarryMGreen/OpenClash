@@ -2,7 +2,7 @@
 
 ruby_read()
 {
-local Value RUBY_YAML_PARSE
+local RUBY_YAML_PARSE
 if [ -z "$1" ] || [ -z "$2" ]; then
 	return
 fi
@@ -18,7 +18,7 @@ fi
 #数组覆盖
 ruby_cover()
 {
-local Value Value_1 RUBY_YAML_PARSE
+local Value_1 RUBY_YAML_PARSE
 if [ -z "$1" ] || [ -z "$2" ]; then
 	return
 fi
@@ -28,7 +28,7 @@ OC_YAML_PATH="$1" OC_YAML_PATH2="$3" OC_YAML_KEY="$4" ruby -ryaml -E UTF-8 -e "$
 
 ruby_read_hash_arr()
 {
-local Value RUBY_YAML_PARSE
+local RUBY_YAML_PARSE
 if [ -z "$1" ] || [ -z "$2" ]; then
 	return
 fi

@@ -34,7 +34,7 @@ function config_check(CONFIG_FILE)
 		else
 			return "Config Abnormal"
 		end
-	elseif (yaml ~= 0) then
+	else
 		return "File Not Exist"
 	end
 end

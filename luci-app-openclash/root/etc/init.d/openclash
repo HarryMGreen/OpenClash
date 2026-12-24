@@ -433,9 +433,7 @@ do_run_file()
    fi
    
    [ ! -f "$CLASH" ] && {
-      LOG_OUT "Tip: Detected that the Core is not Installed, Ready to Download..."
-      rm -rf "/tmp/clash_last_version"
-      /usr/share/openclash/openclash_core.sh "$core_type"
+      LOG_OUT "Tip: Detected that the Core is not Installed..."
       if [ "$core_type" == "TUN" ] && [ ! -f "$tun_core_path" ]; then
          start_fail
       elif [ "$core_type" == "Meta" ] && [ ! -f "$meta_core_path" ]; then
