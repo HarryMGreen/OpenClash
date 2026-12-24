@@ -8,14 +8,14 @@ OC_LOCK_FILE="/tmp/lock/openclash_groups_get.lock"
 ruby_read_hash()
 {
    RUBY_YAML_PARSE="Thread.new{Value = $1; puts Value$2}.join"
-   ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "$RUBY_YAML_PARSE" 2>/dev/null
+   ruby -ryaml -E UTF-8 -e "$RUBY_YAML_PARSE" 2>/dev/null
 }
 
 ruby_read()
 {
    # Pass the file path via ENV so it is never interpolated into Ruby source
    RUBY_YAML_PARSE="Thread.new{Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH'])); puts Value$2}.join"
-   OC_YAML_PATH="$1" ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "$RUBY_YAML_PARSE" 2>/dev/null
+   OC_YAML_PATH="$1" ruby -ryaml -E UTF-8 -e "$RUBY_YAML_PARSE" 2>/dev/null
 }
 
 CFG_FILE="/etc/config/openclash"
@@ -158,7 +158,7 @@ do
    ${uci_set}old_name_cfg="$group_name"
    ${uci_set}type="$group_type"
 
-   ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
+   ruby -ryaml -E UTF-8 -e "
    begin
    Value = ${group_hash};
    Thread.new{

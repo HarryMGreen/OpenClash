@@ -16,14 +16,6 @@ unify_ps_pids() {
 	fi
 }
 
-unify_ps_prevent() {
-	if [ "$(ps --version 2>&1 |grep -c procps-ng)" -eq 1 ]; then
-		echo "$(ps -efw |grep -v grep |grep -c "/etc/init.d/openclash")"
-	else
-		echo "$(ps -w |grep -v grep |grep -c "/etc/init.d/openclash")"
-	fi
-}
-
 unify_ps_cfgname() {
 	if [ "$(ps --version 2>&1 |grep -c procps-ng)" -eq 1 ]; then
 		echo "$(ps -efw |grep /etc/openclash/clash 2>/dev/null |grep -v grep |awk -F '-f ' '{print $2}' 2>/dev/null)"

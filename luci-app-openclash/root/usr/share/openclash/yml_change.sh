@@ -230,7 +230,7 @@ yml_dns_get()
    fi
 
    if [ "$specific_group" != "Disable" ] && [ -n "$specific_group" ] && [ "$enable_meta_core" = "1" ]; then
-      group_check=$(OC_YAML_PATH="$2" OC_GROUP="$specific_group" ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
+      group_check=$(OC_YAML_PATH="$2" OC_GROUP="$specific_group" ruby -ryaml -E UTF-8 -e "
       begin
          Thread.new{
             Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH']));
@@ -317,7 +317,7 @@ chmod 600 /tmp/yaml_openclash_auth 2>/dev/null
 yml_dns_custom "$enable_custom_dns" "$5" "$append_wan_dns" "${16}"
 
 #配置文件覆写部分
-OC_DASH_SECRET="$2" OC_YAML_PATH="$5" ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
+OC_DASH_SECRET="$2" OC_YAML_PATH="$5" ruby -ryaml -E UTF-8 -e "
 begin
    Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH']));
 rescue Exception => e
@@ -478,13 +478,6 @@ Thread.new{
             end;
          end;
       else
-         if File::exist?('/etc/openclash/custom/openclash_sniffing_port_filter.yaml') and ${23} == 1 then
-            Value_7 = YAML.safe_load(File.read('/etc/openclash/custom/openclash_sniffing_port_filter.yaml'));
-            if Value_7 != false and not Value_7['port-whitelist'].to_a.empty? then
-               Value['sniffer']['port-whitelist']=Value_7['port-whitelist'];
-               Value['sniffer']['port-whitelist']=Value['sniffer']['port-whitelist'].uniq;
-            end;
-         end;
          Value_sniffer={'sniffing'=>['tls','http']};
          Value['sniffer'].merge!(Value_sniffer);
       end;

@@ -12,8 +12,6 @@ CONFIG_FILE=$(uci get openclash.config.config_path 2>/dev/null)
 CONFIG_NAME=$(echo "$CONFIG_FILE" |awk -F '/' '{print $5}' 2>/dev/null)
 UPDATE_CONFIG_FILE=$(uci get openclash.config.config_update_path 2>/dev/null)
 UPDATE_CONFIG_NAME=$(echo "$UPDATE_CONFIG_FILE" |awk -F '/' '{print $5}' 2>/dev/null)
-UCI_DEL_LIST="uci del_list openclash.config.new_servers_group"
-UCI_ADD_LIST="uci add_list openclash.config.new_servers_group"
 UCI_SET="uci set openclash.config."
 MIX_PROXY=$(uci get openclash.config.mix_proxies 2>/dev/null)
 servers_name="/tmp/servers_name.list"
@@ -151,8 +149,6 @@ yml_servers_set()
    config_get "public_key" "$section" "public_key" ""
    config_get "preshared_key" "$section" "preshared_key" ""
    config_get "wg_dns" "$section" "wg_dns" ""
-   config_get "public_key" "$section" "public_key" ""
-   config_get "preshared_key" "$section" "preshared_key" ""
    config_get "wg_mtu" "$section" "wg_mtu" ""
    config_get "tc_ip" "$section" "tc_ip" ""
    config_get "tc_token" "$section" "tc_token" ""
@@ -1072,7 +1068,7 @@ rm -rf $servers_name
 
 if [ -z "$if_game_proxy" ]; then
    LOG_OUT "Proxies, Groups Edited Successful, Updating Config File【$CONFIG_NAME】..."
-   config_hash=$(OC_YAML_PATH="$CONFIG_FILE" ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH'])); puts Value" 2>/dev/null)
+   config_hash=$(OC_YAML_PATH="$CONFIG_FILE" ruby -ryaml -E UTF-8 -e "Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH'])); puts Value" 2>/dev/null)
    if [ "$config_hash" != "false" ] && [ -n "$config_hash" ]; then
       ruby_cover "$CONFIG_FILE" "['proxies']" "$SERVER_FILE" "proxies"
       ruby_cover "$CONFIG_FILE" "['proxy-groups']" "/tmp/yaml_groups.yaml" "proxy-groups"

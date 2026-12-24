@@ -124,17 +124,6 @@ function mtime(path)
 	return fs.stat(path, "mtime")
 end
 
---- Set the last modification time  of given file path in Unix epoch format.
--- @param path	String containing the path of the file or directory to read
--- @param mtime	Last modification timestamp
--- @param atime Last accessed timestamp
--- @return		0 in case of success nil on error
--- @return		String containing the error description (if any)
--- @return		Number containing the os specific errno (if any)
-function utime(path, mtime, atime)
-	return fs.utimes(path, atime, mtime)
-end
-
 --- Return the last element - usually the filename - from the given path with
 -- the directory component stripped.
 -- @class		function
@@ -153,25 +142,6 @@ basename = fs.basename
 -- @see			basename
 dirname = fs.dirname
 
---- Return a table containing all entries of the specified directory.
--- @class		function
--- @name		dir
--- @param path	String containing the path of the directory to scan
--- @return		Table containing file and directory entries or nil on error
--- @return		String containing the error description on error
--- @return		Number containing the os specific errno on error
-function dir(...)
-	local iter, code, msg = fs.dir(...)
-	if iter then
-		local t = nutil.consume(iter)
-		t[#t+1] = "."
-		t[#t+1] = ".."
-		return t
-	else
-		return nil, code, msg
-	end
-end
-
 --- Create a new directory, recursively on demand.
 -- @param path		String with the name or path of the directory to create
 -- @param recursive	Create multiple directory levels (optional, default is true)
@@ -181,15 +151,6 @@ end
 function mkdir(path, recursive)
 	return recursive and fs.mkdirr(path) or fs.mkdir(path)
 end
-
---- Remove the given empty directory.
--- @class		function
--- @name		rmdir
--- @param path	String containing the path of the directory to remove
--- @return		Number with the return code, 0 on sucess or nil on error
--- @return		String containing the error description on error
--- @return		Number containing the os specific errno on error
-rmdir = fs.rmdir
 
 local stat_tr = {
 	reg = "regular",
@@ -216,30 +177,6 @@ function stat(path, key)
 	return key and data and data[key] or data, code, msg
 end
 
---- Set permissions on given file or directory.
--- @class		function
--- @name		chmod
--- @param path	String containing the path of the directory
--- @param perm	String containing the permissions to set ([ugoa][+-][rwx])
--- @return		Number with the return code, 0 on sucess or nil on error
--- @return		String containing the error description on error
--- @return		Number containing the os specific errno on error
-chmod = fs.chmod
-
---- Create a hard- or symlink from given file (or directory) to specified target
--- file (or directory) path.
--- @class			function
--- @name			link
--- @param path1		String containing the source path to link
--- @param path2		String containing the destination path for the link
--- @param symlink	Boolean indicating wheather to create a symlink (optional)
--- @return			Number with the return code, 0 on sucess or nil on error
--- @return			String containing the error description on error
--- @return			Number containing the os specific errno on error
-function link(src, dest, sym)
-	return sym and fs.symlink(src, dest) or fs.link(src, dest)
-end
-
 --- Remove the given file.
 -- @class		function
 -- @name		unlink
@@ -248,15 +185,6 @@ end
 -- @return		String containing the error description on error
 -- @return		Number containing the os specific errno on error
 unlink = fs.unlink
-
---- Retrieve target of given symlink.
--- @class		function
--- @name		readlink
--- @param path	String containing the path of the symlink to read
--- @return		String containing the link target or nil on error
--- @return		String containing the error description on error
--- @return		Number containing the os specific errno on error
-readlink = fs.readlink
 
 function filename(str)
 	local idx = str:match(".+()%.%w+$")

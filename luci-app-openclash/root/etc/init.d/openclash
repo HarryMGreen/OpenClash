@@ -259,7 +259,7 @@ config_check()
 #rm -rf "/etc/openclash/*.y*" 2>/dev/null
 cp "$RAW_CONFIG_FILE" "$TMP_CONFIG_FILE"
 
-OC_YAML_PATH="$RAW_CONFIG_FILE" ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
+OC_YAML_PATH="$RAW_CONFIG_FILE" ruby -ryaml -E UTF-8 -e "
 begin
    YAML.safe_load(File.read(ENV['OC_YAML_PATH']));
 rescue Exception => e
@@ -457,16 +457,12 @@ do_run_file()
       if [ -n "$FW4" ]; then
          if [ -z "$(cat "$chnr_path" |grep "define china_ip_route")" ] || [ -z "$(cat "$chnr6_path" |grep "define china_ip6_route")" ]; then
             LOG_OUT "Tip: Detected that the Chnroute Cidr List Format is wrong..."
-            if [ -z "$(cat "$chnr_path" |grep "define china_ip_route")" ] || [ -z "$(cat "$chnr6_path" |grep "define china_ip6_route")" ]; then
-               start_fail
-            fi
+            start_fail
          fi
       else
          if [ -n "$(cat "$chnr_path" |grep "define china_ip_route")" ] || [ -n "$(cat "$chnr6_path" |grep "define china_ip6_route")" ]; then
             LOG_OUT "Tip: Detected that the Chnroute Cidr List Format is wrong..."
-            if [ -n "$(cat "$chnr_path" |grep "define china_ip_route")" ] || [ -n "$(cat "$chnr6_path" |grep "define china_ip6_route")" ]; then
-               start_fail
-            fi
+            start_fail
          fi
       fi
       if [ ! -f "$chnr_path" ] || [ ! -f "$chnr6_path" ]; then
@@ -696,7 +692,7 @@ try_restore_start()
          raw_config_start
       else
          LOG_OUT "Error: OpenClash Can Not Start, Try Use Backup Rules Start Again..."
-         OC_YAML_PATH="$RAW_CONFIG_FILE" OC_YAML_PATH2="$CONFIG_FILE" ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
+         OC_YAML_PATH="$RAW_CONFIG_FILE" OC_YAML_PATH2="$CONFIG_FILE" ruby -ryaml -E UTF-8 -e "
          begin
             Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH']));
             Value_1 = YAML.safe_load(File.read(ENV['OC_YAML_PATH2']));

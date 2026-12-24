@@ -22,10 +22,6 @@ function index()
 	entry({"admin", "services", "openclash", "flush_fakeip_cache"}, call("action_flush_fakeip_cache"))
 	entry({"admin", "services", "openclash", "restore"}, call("action_restore_config"))
 	entry({"admin", "services", "openclash", "backup"}, call("action_backup"))
-	entry({"admin", "services", "openclash", "backup_ex_core"}, call("action_backup_ex_core"))
-	entry({"admin", "services", "openclash", "backup_only_core"}, call("action_backup_only_core"))
-	entry({"admin", "services", "openclash", "backup_only_config"}, call("action_backup_only_config"))
-	entry({"admin", "services", "openclash", "remove_all_core"}, call("action_remove_all_core"))
 	entry({"admin", "services", "openclash", "switch_mode"}, call("action_switch_mode"))
 	entry({"admin", "services", "openclash", "op_mode"}, call("action_op_mode"))
 	entry({"admin", "services", "openclash", "config_name"}, call("action_config_name"))
@@ -56,10 +52,6 @@ local uci = require("luci.model.uci").cursor()
 local datatype = require "luci.cbi.datatypes"
 
 local function is_running()
-	return luci.sys.call("pidof clash >/dev/null") == 0
-end
-
-local function is_web()
 	return luci.sys.call("pidof clash >/dev/null") == 0
 end
 
@@ -184,11 +176,6 @@ function action_restore_config()
 	luci.sys.call("cp /usr/share/openclash/backup/yml_change.sh /usr/share/openclash/yml_change.sh >/dev/null 2>&1 &")
 	luci.sys.call("rm -rf /etc/openclash/history/* >/dev/null 2>&1 &")
 	luci.http.redirect(luci.dispatcher.build_url('admin/services/openclash/settings'))
-end
-
-function action_remove_all_core()
-	if not check_csrf() then return end
-	luci.sys.call("rm -rf /etc/openclash/core/* >/dev/null 2>&1")
 end
 
 local function config_name()
@@ -482,7 +469,6 @@ function action_status()
 		db_foward_port = db_foward_port(),
 		db_foward_domain = db_foward_domain(),
 		db_forward_ssl = db_foward_ssl(),
-		web = is_web(),
 		cn_port = cn_port(),
 		restricted_mode = restricted_mode();
 	})
@@ -674,45 +660,6 @@ function action_backup()
 
 	luci.http.header(
 		'Content-Disposition', 'attachment; filename="Backup-OpenClash-%s.tar.gz"' %{
-			os.date("%Y-%m-%d-%H-%M-%S")
-		})
-
-	luci.http.prepare_content("application/x-targz")
-	luci.ltn12.pump.all(reader, luci.http.write)
-end
-
-function action_backup_ex_core()
-	local config = luci.sys.call("cp /etc/config/openclash /etc/openclash/openclash >/dev/null 2>&1")
-	local reader = ltn12_popen("echo 'core' > /tmp/oc_exclude.txt && tar -C '/etc/openclash/' -X '/tmp/oc_exclude.txt' -cz . 2>/dev/null")
-
-	luci.http.header(
-		'Content-Disposition', 'attachment; filename="Backup-OpenClash-Exclude-Cores-%s.tar.gz"' %{
-			os.date("%Y-%m-%d-%H-%M-%S")
-		})
-
-	luci.http.prepare_content("application/x-targz")
-	luci.ltn12.pump.all(reader, luci.http.write)
-end
-
-function action_backup_only_config()
-	local config = luci.sys.call("cp /etc/config/openclash /etc/openclash/openclash >/dev/null 2>&1")
-	local reader = ltn12_popen("tar -C '/etc/openclash' -cz './config' 2>/dev/null")
-
-	luci.http.header(
-		'Content-Disposition', 'attachment; filename="Backup-OpenClash-Config-%s.tar.gz"' %{
-			os.date("%Y-%m-%d-%H-%M-%S")
-		})
-
-	luci.http.prepare_content("application/x-targz")
-	luci.ltn12.pump.all(reader, luci.http.write)
-end
-
-function action_backup_only_core()
-	local config = luci.sys.call("cp /etc/config/openclash /etc/openclash/openclash >/dev/null 2>&1")
-	local reader = ltn12_popen("tar -C '/etc/openclash' -cz './core' 2>/dev/null")
-
-	luci.http.header(
-		'Content-Disposition', 'attachment; filename="Backup-OpenClash-Cores-%s.tar.gz"' %{
 			os.date("%Y-%m-%d-%H-%M-%S")
 		})
 

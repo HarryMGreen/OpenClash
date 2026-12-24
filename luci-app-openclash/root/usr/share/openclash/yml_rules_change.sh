@@ -12,7 +12,7 @@ yml_other_set()
 {
    config_load "openclash"
    local fake_ip="$(echo "${12}" |awk -F '/' '{print $1}')"
-   OC_YAML_PATH="$3" ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "
+   OC_YAML_PATH="$3" ruby -ryaml -E UTF-8 -e "
    begin
       Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH']));
    rescue Exception => e

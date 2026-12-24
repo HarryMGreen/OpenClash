@@ -19,7 +19,6 @@ oc_name_unsafe() {
 set_lock
 GROUP_FILE="/tmp/yaml_groups.yaml"
 CFG_FILE="/etc/config/openclash"
-servers_update=$(uci get openclash.config.servers_update 2>/dev/null)
 CONFIG_FILE=$(uci get openclash.config.config_path 2>/dev/null)
 CONFIG_NAME=$(echo "$CONFIG_FILE" |awk -F '/' '{print $5}' 2>/dev/null)
 UPDATE_CONFIG_FILE=$(uci get openclash.config.config_update_path 2>/dev/null)
@@ -106,7 +105,7 @@ yml_servers_add()
          config_list_foreach "$section" "groups" set_groups "$name" "$2"
       fi
          
-      if [ -n "$if_game_group" ] && [ -z "$(OC_YAML_PATH="$CONFIG_FILE" OC_NAME="$name" ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH'])); Value['proxies'].each{|x| if x['name'].eql?(ENV['OC_NAME']) then puts x['name'] end}" 2>/dev/null)" ]; then
+      if [ -n "$if_game_group" ] && [ -z "$(OC_YAML_PATH="$CONFIG_FILE" OC_NAME="$name" ruby -ryaml -E UTF-8 -e "Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH'])); Value['proxies'].each{|x| if x['name'].eql?(ENV['OC_NAME']) then puts x['name'] end}" 2>/dev/null)" ]; then
          /usr/share/openclash/yml_proxys_set.sh "$name" "proxy"
       fi
    fi

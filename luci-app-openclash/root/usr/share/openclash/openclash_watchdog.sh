@@ -202,11 +202,6 @@ fi
             done
          fi
 
-         if [ -n "$wan_ip6s" ]; then
-            for wan_ip6 in $wan_ip6s; do
-               nft add element inet fw4 localnetwork6 { "$wan_ip6" } 2>/dev/null
-            done
-         fi
       fi
    else
       if [ -n "$lan_ip_cidrs" ]; then
@@ -227,11 +222,6 @@ fi
             done
          fi
 
-         if [ -n "$wan_ip6s" ]; then
-            for wan_ip6 in $wan_ip6s; do
-               ipset add localnetwork6 "$wan_ip6" 2>/dev/null
-            done
-         fi
       fi
    fi
 

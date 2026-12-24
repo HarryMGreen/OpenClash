@@ -28,7 +28,7 @@ end
 function config_check(CONFIG_FILE)
 	local yaml = fs.isfile(CONFIG_FILE)
 	if yaml then
-		yaml = SYS.exec(string.format('ruby -ryaml -rYAML -I "/usr/share/openclash" -E UTF-8 -e "puts YAML.safe_load(File.read(\'%s\'))" 2>/dev/null',fs.ruby_str(CONFIG_FILE)))
+		yaml = SYS.exec(string.format('ruby -ryaml -E UTF-8 -e "puts YAML.safe_load(File.read(\'%s\'))" 2>/dev/null',fs.ruby_str(CONFIG_FILE)))
 		if yaml ~= "false\n" and yaml ~= "" then
 			return "Config Normal"
 		else
@@ -92,11 +92,6 @@ uci:commit("openclash")
 SYS.call("/etc/init.d/openclash restart >/dev/null 2>&1 &")
 HTTP.redirect(luci.dispatcher.build_url("admin", "services", "openclash", "client"))
 end
-
-s = SimpleForm("openclash")
-s.reset = false
-s.submit = false
-s:section(SimpleSection).template  = "openclash/myip"
 
 local t = {
     {enable, disable}
