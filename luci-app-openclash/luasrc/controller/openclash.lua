@@ -10,41 +10,61 @@ function index()
 	page = entry({"admin", "services", "openclash"}, alias("admin", "services", "openclash", "client"), _("OpenClash"), 50)
 	page.dependent = true
 	page.acl_depends = { "luci-app-openclash" }
-	entry({"admin", "services", "openclash", "client"},form("openclash/client"),_("Overviews"), 20).leaf = true
-	entry({"admin", "services", "openclash", "status"},call("action_status")).leaf=true
-	entry({"admin", "services", "openclash", "state"},call("action_state")).leaf=true
-	entry({"admin", "services", "openclash", "startlog"},call("action_start")).leaf=true
-	entry({"admin", "services", "openclash", "refresh_log"},call("action_refresh_log"))
-	entry({"admin", "services", "openclash", "del_log"},call("action_del_log"))
-	entry({"admin", "services", "openclash", "del_start_log"},call("action_del_start_log"))
-	entry({"admin", "services", "openclash", "close_all_connection"},call("action_close_all_connection"))
-	entry({"admin", "services", "openclash", "reload_firewall"},call("action_reload_firewall"))
-	entry({"admin", "services", "openclash", "flush_fakeip_cache"}, call("action_flush_fakeip_cache"))
-	entry({"admin", "services", "openclash", "restore"}, call("action_restore_config"))
-	entry({"admin", "services", "openclash", "backup"}, call("action_backup"))
-	entry({"admin", "services", "openclash", "dashboard_secret"}, call("action_dashboard_secret")).leaf = true
-	entry({"admin", "services", "openclash", "switch_mode"}, call("action_switch_mode"))
-	entry({"admin", "services", "openclash", "op_mode"}, call("action_op_mode"))
-	entry({"admin", "services", "openclash", "config_name"}, call("action_config_name"))
-	entry({"admin", "services", "openclash", "switch_config"}, call("action_switch_config"))
-	entry({"admin", "services", "openclash", "toolbar_show"}, call("action_toolbar_show"))
-	entry({"admin", "services", "openclash", "toolbar_show_sys"}, call("action_toolbar_show_sys"))
-	entry({"admin", "services", "openclash", "diag_connection"}, call("action_diag_connection"))
-	entry({"admin", "services", "openclash", "diag_dns"}, call("action_diag_dns"))
-	entry({"admin", "services", "openclash", "gen_debug_logs"}, call("action_gen_debug_logs"))
-	entry({"admin", "services", "openclash", "log_level"}, call("action_log_level"))
-	entry({"admin", "services", "openclash", "switch_log"}, call("action_switch_log"))
-	entry({"admin", "services", "openclash", "rule_mode"}, call("action_rule_mode"))
-	entry({"admin", "services", "openclash", "switch_rule_mode"}, call("action_switch_rule_mode"))
-	entry({"admin", "services", "openclash", "switch_run_mode"}, call("action_switch_run_mode"))
-	entry({"admin", "services", "openclash", "get_run_mode"}, call("action_get_run_mode"))
-	entry({"admin", "services", "openclash", "create_file"}, call("create_file"))
-	entry({"admin", "services", "openclash", "rename_file"}, call("rename_file"))
-	entry({"admin", "services", "openclash", "settings"},cbi("openclash/settings"),_("Global Settings"), 30).leaf = true
-	entry({"admin", "services", "openclash", "custom-dns-edit"},cbi("openclash/custom-dns-edit"), nil).leaf = true
-	entry({"admin", "services", "openclash", "other-file-edit"},cbi("openclash/other-file-edit"), nil).leaf = true
-	entry({"admin", "services", "openclash", "config"},form("openclash/config"),_("Config Manage"), 70).leaf = true
-	entry({"admin", "services", "openclash", "log"},cbi("openclash/log"),_("Server Logs"), 80).leaf = true
+	local _e = entry({"admin", "services", "openclash", "client"},form("openclash/client"),_("Overviews"), 20)
+	_e.leaf = true
+	_e.acl_depends = { "luci-app-openclash" }
+	local _e = entry({"admin", "services", "openclash", "status"},call("action_status"))
+	_e.leaf = true
+	_e.acl_depends = { "luci-app-openclash" }
+	local _e = entry({"admin", "services", "openclash", "state"},call("action_state"))
+	_e.leaf = true
+	_e.acl_depends = { "luci-app-openclash" }
+	local _e = entry({"admin", "services", "openclash", "startlog"},call("action_start"))
+	_e.leaf = true
+	_e.acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "refresh_log"},call("action_refresh_log")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "del_log"},call("action_del_log")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "del_start_log"},call("action_del_start_log")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "close_all_connection"},call("action_close_all_connection")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "reload_firewall"},call("action_reload_firewall")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "flush_fakeip_cache"}, call("action_flush_fakeip_cache")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "restore"}, call("action_restore_config")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "backup"}, call("action_backup")).acl_depends = { "luci-app-openclash" }
+	local _e = entry({"admin", "services", "openclash", "dashboard_secret"}, call("action_dashboard_secret"))
+	_e.leaf = true
+	_e.acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "switch_mode"}, call("action_switch_mode")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "op_mode"}, call("action_op_mode")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "config_name"}, call("action_config_name")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "switch_config"}, call("action_switch_config")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "toolbar_show"}, call("action_toolbar_show")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "toolbar_show_sys"}, call("action_toolbar_show_sys")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "diag_connection"}, call("action_diag_connection")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "diag_dns"}, call("action_diag_dns")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "gen_debug_logs"}, call("action_gen_debug_logs")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "log_level"}, call("action_log_level")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "switch_log"}, call("action_switch_log")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "rule_mode"}, call("action_rule_mode")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "switch_rule_mode"}, call("action_switch_rule_mode")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "switch_run_mode"}, call("action_switch_run_mode")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "get_run_mode"}, call("action_get_run_mode")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "create_file"}, call("create_file")).acl_depends = { "luci-app-openclash" }
+	entry({"admin", "services", "openclash", "rename_file"}, call("rename_file")).acl_depends = { "luci-app-openclash" }
+	local _e = entry({"admin", "services", "openclash", "settings"},cbi("openclash/settings"),_("Global Settings"), 30)
+	_e.leaf = true
+	_e.acl_depends = { "luci-app-openclash" }
+	local _e = entry({"admin", "services", "openclash", "custom-dns-edit"},cbi("openclash/custom-dns-edit"), nil)
+	_e.leaf = true
+	_e.acl_depends = { "luci-app-openclash" }
+	local _e = entry({"admin", "services", "openclash", "other-file-edit"},cbi("openclash/other-file-edit"), nil)
+	_e.leaf = true
+	_e.acl_depends = { "luci-app-openclash" }
+	local _e = entry({"admin", "services", "openclash", "config"},form("openclash/config"),_("Config Manage"), 70)
+	_e.leaf = true
+	_e.acl_depends = { "luci-app-openclash" }
+	local _e = entry({"admin", "services", "openclash", "log"},cbi("openclash/log"),_("Server Logs"), 80)
+	_e.leaf = true
+	_e.acl_depends = { "luci-app-openclash" }
 
 end
 local fs = require "luci.openclash"
@@ -86,11 +106,13 @@ local function mode()
 end
 
 local function chnroute()
-	return os.date("%Y-%m-%d %H:%M:%S",fs.mtime("/etc/openclash/china_ip_route.ipset"))
+	local m = fs.mtime("/etc/openclash/china_ip_route.ipset")
+	return m and os.date("%Y-%m-%d %H:%M:%S", m) or "0"
 end
 
 local function chnroutev6()
-	return os.date("%Y-%m-%d %H:%M:%S",fs.mtime("/etc/openclash/china_ip6_route.ipset"))
+	local m = fs.mtime("/etc/openclash/china_ip6_route.ipset")
+	return m and os.date("%Y-%m-%d %H:%M:%S", m) or "0"
 end
 
 local function daip()
@@ -142,11 +164,12 @@ local function historychecktime()
 	if not CONFIG_FILE then return "0" end
 	local HISTORY_PATH_OLD = "/etc/openclash/history/" .. fs.filename(fs.basename(CONFIG_FILE))
 	local HISTORY_PATH = "/etc/openclash/history/" .. fs.filename(fs.basename(CONFIG_FILE)) .. ".db"
-	if not nixio.fs.access(HISTORY_PATH) and not nixio.fs.access(HISTORY_PATH_OLD) then
-  	return "0"
-	else
-		return os.date("%Y-%m-%d %H:%M:%S",fs.mtime(HISTORY_PATH)) or os.date("%Y-%m-%d %H:%M:%S",fs.mtime(HISTORY_PATH_OLD))
+	local m = fs.mtime(HISTORY_PATH)
+	if m then
+		return os.date("%Y-%m-%d %H:%M:%S", m)
 	end
+	m = fs.mtime(HISTORY_PATH_OLD)
+	return m and os.date("%Y-%m-%d %H:%M:%S", m) or "0"
 end
 
 function action_flush_fakeip_cache()
@@ -156,9 +179,10 @@ function action_flush_fakeip_cache()
 		local daip = daip()
 		local dase = dase() or ""
 		local cn_port = cn_port()
-		if not daip or not cn_port then return end
-  	state = fs.curl_secret(dase, string.format('-sL -m 3 -H "Content-Type: application/json" -XPOST http://%s:%s/cache/fakeip/flush', fs.shq(daip), fs.shq(cn_port)))
-  end
+		if daip and cn_port then
+			state = fs.curl_secret_ok(dase, string.format('-sL -m 3 -H "Content-Type: application/json" -XPOST http://%s:%s/cache/fakeip/flush', fs.shq(daip), fs.shq(cn_port))) and 1 or 0
+		end
+	end
   luci.http.prepare_content("application/json")
 	luci.http.write_json({
 		flush_status = state;

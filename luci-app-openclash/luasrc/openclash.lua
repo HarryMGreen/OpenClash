@@ -271,3 +271,24 @@ function curl_secret(secret, args)
 	os.remove(tmp)
 	return out
 end
+
+--- Like curl_secret, but reports success/failure from curl's exit status
+--- instead of its stdout (an empty body is returned both on success and
+--- on a silently failed request when curl runs with -s).
+function curl_secret_ok(secret, args)
+	secret = tostring(secret or ""):gsub("[%c]", "")
+	local tmp = (SYS.exec("mktemp /tmp/.occurl.XXXXXX 2>/dev/null") or ""):gsub("%s+$", "")
+	if tmp == "" or not fs.isfile(tmp) then return false end
+	local f = io.open(tmp, "w")
+	if not f then
+		os.remove(tmp)
+		return false
+	end
+	local esc = secret:gsub("\\", "\\\\")
+	esc = esc:gsub('"', '\\"')
+	f:write('header = "Authorization: Bearer ', esc, '"\n')
+	f:close()
+	local ok = SYS.call("curl -f " .. args .. " --config " .. shq(tmp) .. " >/dev/null 2>&1") == 0
+	os.remove(tmp)
+	return ok
+end

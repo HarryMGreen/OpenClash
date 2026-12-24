@@ -32,7 +32,7 @@ static void usage(const char *name)
 
 static void print(const void *ptr, size_t size, size_t nmemb, FILE *stream)
 {
-	if( fwrite(ptr, size, nmemb, stream) == 0 )
+	if( fwrite(ptr, size, nmemb, stream) != nmemb )
 		die("Failed to write stdout");
 }
 
@@ -176,7 +176,7 @@ int main(int argc, char *argv[])
 						state = 2;
 						break;
 					default:
-						strcat(key, tmp);
+						strncat(key, tmp, sizeof(key) - strlen(key) - 1);
 				}
 			}
 		}
@@ -188,7 +188,7 @@ int main(int argc, char *argv[])
 					state = 4;
 					break;
 				default:
-					strcat(val, tmp);
+					strncat(val, tmp, sizeof(val) - strlen(val) - 1);
 			}
 		}
 
@@ -203,10 +203,11 @@ int main(int argc, char *argv[])
 				{
 					n_entries++;
 					array = realloc(array, n_entries * sizeof(lmo_entry_t));
-					entry = (lmo_entry_t *)array + n_entries - 1;
 
 					if (!array)
 						die("Out of memory");
+
+					entry = (lmo_entry_t *)array + n_entries - 1;
 
 					entry->key_id = key_id;
 					entry->val_id = val_id;

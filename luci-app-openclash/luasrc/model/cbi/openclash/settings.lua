@@ -431,7 +431,8 @@ luci.ip.neighbors({ family = 4 }, function(n)
 	end
 end)
 
-if string.len(SYS.exec("/usr/share/openclash/openclash_get_network.lua 'gateway6'")) ~= 0 then
+local gateway6_set = string.len(SYS.exec("/usr/share/openclash/openclash_get_network.lua 'gateway6'")) ~= 0
+if gateway6_set then
 luci.ip.neighbors({ family = 6 }, function(n)
 	if n.mac and n.dest then
 		ip_b:value(n.dest:string())
@@ -565,7 +566,7 @@ luci.ip.neighbors({ family = 4 }, function(n)
 	end
 end)
 
-if string.len(SYS.exec("/usr/share/openclash/openclash_get_network.lua 'gateway6'")) ~= 0 then
+if gateway6_set then
 luci.ip.neighbors({ family = 6 }, function(n)
 	if n.mac and n.dest then
 		se_dns_ip:value(n.dest:string())

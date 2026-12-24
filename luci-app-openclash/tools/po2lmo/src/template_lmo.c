@@ -123,6 +123,9 @@ lmo_archive_t * lmo_open(const char *file)
 		if ((ar->mmap = mmap(NULL, ar->size, PROT_READ, MAP_SHARED, ar->fd, 0)) == MAP_FAILED)
 			goto err;
 
+		if (ar->size < sizeof(uint32_t))
+			goto err;
+
 		idx_offset = ntohl(*((const uint32_t *)
 		                     (ar->mmap + ar->size - sizeof(uint32_t))));
 
@@ -245,6 +248,9 @@ static lmo_entry_t * lmo_find_entry(lmo_archive_t *ar, uint32_t hash)
 {
 	unsigned int m, l, r;
 	uint32_t k;
+
+	if (ar->length == 0)
+		return NULL;
 
 	l = 0;
 	r = ar->length - 1;

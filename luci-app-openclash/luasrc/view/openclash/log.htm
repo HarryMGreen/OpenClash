@@ -198,7 +198,7 @@ function createAndDownloadFile(fileName, content) {
 function download_log(){
 	var dt = new Date();
 	var timestamp = dt.getFullYear()+"-"+(dt.getMonth()+1)+"-"+dt.getDate()+"-"+dt.getHours()+"-"+dt.getMinutes()+"-"+dt.getSeconds();
-	createAndDownloadFile("OpenClash-"+timestamp+".log","<%:OpenClash Log%>:\n"+lv.innerHTML+"\n<%:Core Log%>:\n"+cl.innerHTML)
+	createAndDownloadFile("OpenClash-"+timestamp+".log","<%:OpenClash Log%>:\n"+lv.value+"\n<%:Core Log%>:\n"+cl.value)
 	return
 };
 
@@ -225,10 +225,11 @@ function line_tolocal(str){
 	var cn = 0;
 	var sn = 0;
 	str.trim().split('\n').forEach(function(v, i) {
+		var dt = null;
 		var regex = /"([^"]*)"/g;
 		var res = regex.exec(v);
 		if (res) {
-			var dt = new Date(res[1]);
+			dt = new Date(res[1]);
 		}
 		if (dt && dt != "Invalid Date"){
 			if (v.indexOf("level=") != -1) {
@@ -258,16 +259,16 @@ XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "refresh
 				var clines = log[1];
 				if (lines != "" || clines != "") {
 					if (lines != "") {
-						lv.innerHTML = lines.join('\n')+ (log_len != 0 ? '\n' : '') + lv.innerHTML;
+						lv.value = lines.join('\n')+ (log_len != 0 ? '\n' : '') + lv.value;
 						oc_editor.setValue(lv.value);
 						oc_editor.refresh();
 					}
 					if (clines != "") {
 						if (lines[0] != "..." && lines[lines.length-1] != "...") {
-							cl.innerHTML = clines.join('\n') + (log_len != 0 ? '\n' : '') + cl.innerHTML;
+							cl.value = clines.join('\n') + (log_len != 0 ? '\n' : '') + cl.value;
 						}
 						else {
-							cl.innerHTML = clines.join('\n') + (log_len != 0 ? '\n' : cl.innerHTML + '\n...');
+							cl.value = clines.join('\n') + (log_len != 0 ? '\n' : cl.value + '\n...');
 						}
 						core_editor.setValue(cl.value);
 						core_editor.refresh();

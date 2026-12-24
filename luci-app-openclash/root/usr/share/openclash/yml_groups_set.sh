@@ -154,7 +154,7 @@ yml_groups_set()
       return
    fi
    
-   if [ -z "$test_url" ] || [ -z "$test_interval" ] && [ "$type" != "select" ] && [ "$type" != "relay" ]; then
+   if [ -z "$test_url" ] && [ -z "$test_interval" ] && [ "$type" != "select" ] && [ "$type" != "relay" ]; then
       return
    fi
    

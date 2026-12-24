@@ -92,7 +92,7 @@ yml_auth_get()
    if [ -z "$username" ] || [ -z "$password" ]; then
       return
    else
-      LOG_OUT "Tip: You have seted the authentication of SOCKS5/HTTP(S) proxy with【$username:$password】"
+      LOG_OUT "Tip: You have seted the authentication of SOCKS5/HTTP(S) proxy"
       echo "  - $username:$password" >>/tmp/yaml_openclash_auth
    fi
 }
@@ -196,9 +196,10 @@ yml_dns_get()
       return
    fi
    
-   if [[ "$ip" =~ "$regex" ]]; then
-      ip="[${ip}]"
-   fi
+   # POSIX sh has no [[ =~ ]]; bracket IPv6 literals (they contain ':')
+   case "$ip" in
+      *:* ) ip="[${ip}]" ;;
+   esac
 
    if [ "$type" = "tcp" ]; then
       dns_type="tcp://"
