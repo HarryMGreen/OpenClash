@@ -8,8 +8,8 @@ msgstr "OpenClash"
 msgid "A Clash Client For OpenWrt"
 msgstr "一个运行在 OpenWrt 上的 Clash 客户端，兼容 Shadowsocks(R)、Vmess、Trojan、Snell 等协议，根据灵活的规则配置实现策略代理"
 
-msgid "Global Settings(Will Modify The Config File Or Subscribe According To The Settings On This Page)"
-msgstr "全局设置（将按照本页设置自动修改配置文件和获取订阅）"
+msgid "Global Settings(Will Modify The Config File According To The Settings On This Page)"
+msgstr "全局设置（将按照本页设置自动修改配置文件）"
 
 msgid "Credits"
 msgstr "技术支持"
@@ -40,9 +40,6 @@ msgstr "设置"
 
 msgid "Config Update"
 msgstr "配置文件订阅"
-
-msgid "Config Subscribe Edit"
-msgstr "编辑配置文件订阅信息"
 
 msgid "Rules Update"
 msgstr "第三方规则订阅"
@@ -393,12 +390,6 @@ msgstr "设置 SOCKS5/HTTP(S) 认证信息"
 msgid "Not Null"
 msgstr "空值无效"
 
-msgid "Server Subscription Address"
-msgstr "配置文件订阅地址"
-
-msgid "Auto Update Server subscription"
-msgstr "自动更新配置文件"
-
 msgid "Modify Your Config file:"
 msgstr "您可以在下方直接修改配置文件:"
 
@@ -667,14 +658,8 @@ msgstr "服务器&策略组管理（支持配置文件一键生成）"
 msgid "Keep Settings"
 msgstr "保留配置"
 
-msgid "Only Update Servers Below When Subscription"
-msgstr "订阅时仅更新节点和代理集，保留下方策略组设置，不修改顺序"
-
 msgid "New Servers Group"
 msgstr "新节点默认策略组"
-
-msgid "Set The New Subscribe Server's Default Proxy Groups"
-msgstr "选择符合订阅要求的新节点的默认策略组（请勿重复添加）"
 
 msgid "Choose Template For Create Config"
 msgstr "选择配置文件模板"
@@ -895,17 +880,11 @@ msgstr "文件大小"
 msgid "Remove"
 msgstr "移除"
 
-msgid "(Enable or Disable Subscribe)"
-msgstr "（启用或禁用更新）"
-
 msgid "Config Alias"
 msgstr "配置文件名"
 
 msgid "Name For Distinguishing"
 msgstr "用于区分，请勿重名"
-
-msgid "Subscribe Address"
-msgstr "订阅地址"
 
 msgid "Keyword Match"
 msgstr "筛选节点"
@@ -1093,14 +1072,8 @@ msgstr "配置文件编辑"
 msgid "Delete All File"
 msgstr "删除所有文件"
 
-msgid "SS/SSR/Vmess or Other Link And Subscription Address is Supported When Online Subscription Conversion is Enabled, Multiple Links Should be One Per Line or Separated By |"
-msgstr "在线订阅转换启用时支持：SS/SSR/Vmess 等节点链接和订阅链接，多个链接请每行一个或用 | 分隔"
-
 msgid "Template Name"
 msgstr "订阅转换模板"
-
-msgid "Subscribe Convert Online"
-msgstr "在线订阅转换"
 
 msgid "Custom Template URL"
 msgstr "自定义模板地址"
@@ -1119,12 +1092,6 @@ msgstr "排序"
 
 msgid "Append Node Type"
 msgstr "插入节点类型"
-
-msgid "Convert Subscribe Online With Template, Mix Proxies and Keep Settings options Will Not Effect"
-msgstr "根据模板在线转换配置文件，混合节点和保留配置功能将不可用"
-
-msgid "Convert Subscribe function of Online is Supported By subconverter Written By tindy X"
-msgstr "在线订阅转换功能由 tindy X 通过 subconverter 提供支持"
 
 msgid "Small Flash Memory"
 msgstr "小闪存模式"
@@ -1723,9 +1690,6 @@ msgstr "节点部分校验失败，尝试不使用代理下载配置文件..."
 msgid "Error: Config File"
 msgstr "错误：配置文件"
 
-msgid "Subscribed Failed, Trying to Download Without Agent..."
-msgstr "订阅失败，尝试不使用代理下载配置文件..."
-
 msgid "Start Downloading The Chnroute Cidr List..."
 msgstr "开始下载大陆 IP 白名单..."
 
@@ -1891,12 +1855,6 @@ msgstr "正在设置第二 DNS 服务器列表..."
 msgid "Deleting"
 msgstr "删除"
 
-msgid "Proxy-providers That no Longer Exists in Subscription"
-msgstr "订阅中已不存在的代理集..."
-
-msgid "Proxies That no Longer Exists in Subscription"
-msgstr "订阅中已不存在的节点..."
-
 msgid "Read Successful!"
 msgstr "读取完成！"
 
@@ -1935,9 +1893,6 @@ msgstr "错误：规则集文件下载失败，请到日志页面查看详细错
 
 msgid "Error: Nameserver Option Must Be Setted, Stop Customing DNS Servers"
 msgstr "错误：配置文件DNS选项下的 Nameserver 必须设置服务器，已停止设置自定义DNS服务器！"
-
-msgid "Config File Does Not Exist, You Have Set Subscription Information, Ready To Download..."
-msgstr "配置文件不存在，您已设置订阅信息，准备开始下载..."
 
 msgid "Error: Config Not Found"
 msgstr "错误：缺少配置文件，请上传或更新配置文件！"
@@ -2139,15 +2094,6 @@ msgstr "规则集使用介绍：https://lancellc.gitbook.io/clash/clash-config-f
 
 msgid "Introduction to proxy usage: https://lancellc.gitbook.io/clash/clash-config-file/proxies"
 msgstr "代理使用介绍：https://lancellc.gitbook.io/clash/clash-config-file/rule-provider"
-
-msgid "Subconverter external configuration (subscription conversion template) Description: https://github.com/tindy2013/subconverter#external-configuration-file"
-msgstr "subconverter 外部配置(订阅转换模板)说明：https://github.com/tindy2013/subconverter#external-configuration-file"
-
-msgid "If you need to customize the external configuration file (subscription conversion template), please write it according to the instructions, upload it to the accessible location of the external network, and fill in the address correctly when using it"
-msgstr "如需自定义外部配置文件(订阅转换模板)，请按照说明编写后上传至外部网络可访问的位置，并在使用时正确填写地址"
-
-msgid "If you have a recommended external configuration file (subscription conversion template), you can modify by following The file format of /usr/share/openclash/res/sub_ini.list and pr"
-msgstr "如您有值得推荐的外部配置文件(订阅转换模板)，可以按照 /usr/share/openclash/res/sub_ini.list 的文件格式修改后提交PR"
 
 msgid "Note: To restore the default configuration, try accessing:"
 msgstr "注意: 如遇到配置丢失或者需要还原默认配置，请尝试访问地址:"
@@ -2860,9 +2806,6 @@ msgstr "测试过程中可能会造成网络不稳定,确定要开始测试吗�
 msgid "Error: Edit Vmess Compatible Failed,"
 msgstr "错误：Vmess 节点兼容性修改失败，"
 
-msgid "Subscription Info"
-msgstr "订阅信息"
-
 msgid "No Sub Info Found"
 msgstr "无订阅信息"
 
@@ -3229,9 +3172,6 @@ msgstr "秒后开始启动..."
 msgid "1. Before modifying the configuration file, please click the button below to read the configuration file"
 msgstr "1. 修改配置文件前，请先点击下方按钮读取配置文件"
 
-msgid "2. Proxy-providers address can be directly filled in the subscription link"
-msgstr "2. 代理集地址可以直接填写订阅链接"
-
 msgid "Custom Tag"
 msgstr "自定义标记"
 
@@ -3321,3 +3261,4 @@ msgstr "守护程序：修改 Client-fingerprint 失败，"
 
 msgid "Error: Edit Client-fingerprint Failed,"
 msgstr "错误：修改 Client-fingerprint 失败，"
+

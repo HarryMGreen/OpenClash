@@ -21,13 +21,6 @@ GROUP_FILE="/tmp/yaml_groups.yaml"
 CFG_FILE="/etc/config/openclash"
 CONFIG_FILE=$(uci get openclash.config.config_path 2>/dev/null)
 CONFIG_NAME=$(echo "$CONFIG_FILE" |awk -F '/' '{print $5}' 2>/dev/null)
-UPDATE_CONFIG_FILE=$(uci get openclash.config.config_update_path 2>/dev/null)
-UPDATE_CONFIG_NAME=$(echo "$UPDATE_CONFIG_FILE" |awk -F '/' '{print $5}' 2>/dev/null)
-
-if [ -n "$UPDATE_CONFIG_FILE" ]; then
-   CONFIG_FILE="$UPDATE_CONFIG_FILE"
-   CONFIG_NAME="$UPDATE_CONFIG_NAME"
-fi
 
 if [ -z "$CONFIG_FILE" ]; then
    CONFIG_FILE="/etc/openclash/config/$(ls -lt /etc/openclash/config/ | grep -E '.yaml|.yml' | head -n 1 |awk '{print $9}')"
@@ -238,9 +231,8 @@ yml_groups_set()
    }
 }
 
-servers_if_update=$(uci get openclash.config.servers_if_update 2>/dev/null)
 if_game_group="$1"
-if [ "$servers_if_update" = "1" ] || [ -n "$if_game_group" ]; then
+if [ -n "$if_game_group" ]; then
    /usr/share/openclash/yml_groups_name_get.sh
    if [ $? -ne 0 ]; then
       LOG_OUT "Error: Config File【$CONFIG_NAME】Unable To Parse Config File..."

@@ -31,7 +31,6 @@ cpu_model=$(opkg status libc 2>/dev/null |grep 'Architecture' |awk -F ': ' '{pri
 core_version=$(capsh --user=nobody -- -c "/etc/openclash/core/clash -v" 2>/dev/null |awk -F ' ' '{print $2}' 2>/dev/null)
 core_tun_version=$(capsh --user=nobody -- -c "/etc/openclash/core/clash_tun -v" 2>/dev/null |awk -F ' ' '{print $2}' 2>/dev/null)
 core_meta_version=$(capsh --user=nobody -- -c "/etc/openclash/core/clash_meta -v" 2>/dev/null |awk -F ' ' '{print $3}' 2>/dev/null)
-servers_update=$(uci -q get openclash.config.servers_update)
 mix_proxies=$(uci -q get openclash.config.mix_proxies)
 op_version=$(opkg status luci-app-openclash 2>/dev/null |grep 'Version' |awk -F 'Version: ' '{print "v"$2}')
 china_ip_route=$(uci -q get openclash.config.china_ip_route)
@@ -261,7 +260,6 @@ IPV6-DNS解析: $(ts_cf "$ipv6_dns")
 
 #启动异常时建议关闭此项后重试
 混合节点: $(ts_cf "$mix_proxies")
-保留配置: $(ts_cf "$servers_update")
 EOF
 
 

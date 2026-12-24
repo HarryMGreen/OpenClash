@@ -7,20 +7,12 @@ OC_LOCK_FILE="/tmp/lock/openclash_proxies_set.lock"
 . /usr/share/openclash/openclash_lock.sh
 
 SERVER_FILE="/tmp/yaml_servers.yaml"
-servers_if_update=$(uci get openclash.config.servers_if_update 2>/dev/null)
 CONFIG_FILE=$(uci get openclash.config.config_path 2>/dev/null)
 CONFIG_NAME=$(echo "$CONFIG_FILE" |awk -F '/' '{print $5}' 2>/dev/null)
-UPDATE_CONFIG_FILE=$(uci get openclash.config.config_update_path 2>/dev/null)
-UPDATE_CONFIG_NAME=$(echo "$UPDATE_CONFIG_FILE" |awk -F '/' '{print $5}' 2>/dev/null)
 UCI_SET="uci set openclash.config."
 MIX_PROXY=$(uci get openclash.config.mix_proxies 2>/dev/null)
 servers_name="/tmp/servers_name.list"
 set_lock
-
-if [ ! -z "$UPDATE_CONFIG_FILE" ]; then
-   CONFIG_FILE="$UPDATE_CONFIG_FILE"
-   CONFIG_NAME="$UPDATE_CONFIG_NAME"
-fi
 
 if [ -z "$CONFIG_FILE" ]; then
 	CONFIG_FILE="/etc/openclash/config/$(ls -lt /etc/openclash/config/ | grep -E '.yaml|.yml' | head -n 1 |awk '{print $9}')"
@@ -1087,6 +1079,5 @@ fi
 rm -rf /tmp/Proxy_Server 2>/dev/null
 del_lock
 ${UCI_SET}enable=1 2>/dev/null
-[ "$(uci get openclash.config.servers_if_update)" == "0" ] && [ -z "$if_game_proxy" ] && /etc/init.d/openclash restart >/dev/null 2>&1
-${UCI_SET}servers_if_update=0
+[ -z "$if_game_proxy" ] && /etc/init.d/openclash restart >/dev/null 2>&1
 uci commit openclash

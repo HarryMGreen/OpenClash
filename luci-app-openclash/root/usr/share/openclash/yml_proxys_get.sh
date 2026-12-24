@@ -20,16 +20,9 @@ ruby_read()
 
 CONFIG_FILE=$(uci get openclash.config.config_path 2>/dev/null)
 CONFIG_NAME=$(echo "$CONFIG_FILE" |awk -F '/' '{print $5}' 2>/dev/null)
-UPDATE_CONFIG_FILE=$(uci get openclash.config.config_update_path 2>/dev/null)
-UPDATE_CONFIG_NAME=$(echo "$UPDATE_CONFIG_FILE" |awk -F '/' '{print $5}' 2>/dev/null)
 LOGTIME=$(echo $(date "+%Y-%m-%d %H:%M:%S"))
 LOG_FILE="/tmp/openclash.log"
 set_lock
-
-if [ ! -z "$UPDATE_CONFIG_FILE" ]; then
-   CONFIG_FILE="$UPDATE_CONFIG_FILE"
-   CONFIG_NAME="$UPDATE_CONFIG_NAME"
-fi
 
 if [ -z "$CONFIG_FILE" ]; then
 	CONFIG_FILE="/etc/openclash/config/$(ls -lt /etc/openclash/config/ | grep -E '.yaml|.yml' | head -n 1 |awk '{print $9}')"
@@ -55,8 +48,6 @@ proxy_hash=$(ruby_read "$CONFIG_FILE" ".select {|x| 'proxies' == x}")
 
 CFG_FILE="/etc/config/openclash"
 match_servers="/tmp/match_servers.list"
-servers_update=$(uci get openclash.config.servers_update 2>/dev/null)
-servers_if_update=$(uci get openclash.config.servers_if_update 2>/dev/null)
 
 #proxy
 num=$(ruby_read_hash "$proxy_hash" "['proxies'].count")
@@ -79,56 +70,6 @@ if [ -z "$num" ]; then
    exit 0
 fi
 
-cfg_new_servers_groups_check()
-{
-   
-   if [ -z "$1" ]; then
-      return
-   fi
-   
-   config_foreach cfg_group_name "groups" "$1"
-}
-
-cfg_group_name()
-{
-   local section="$1"
-   config_get "name" "$section" "name" ""
-   config_get "config" "$section" "config" ""
-
-   if [ -z "$config" ]; then
-      return
-   fi
-   
-   if [ "$config" != "$CONFIG_NAME" ] && [ "$config" != "all" ]; then
-      return
-   fi
-
-   if [ -z "$name" ]; then
-	    return
-   fi
-
-   if [ "$name" = "$2" ]; then
-      config_group_exist=$(( $config_group_exist + 1 ))
-   fi
-}
-
-#判断当前配置文件策略组信息是否包含指定策略组
-config_group_exist=0
-if [ -z "$(uci -q get openclash.config.new_servers_group)" ]; then
-   config_group_exist=2
-elif [ "$(uci -q get openclash.config.new_servers_group)" = "all" ]; then
-   config_group_exist=1
-else
-   config_load "openclash"
-   config_list_foreach "config" "new_servers_group" cfg_new_servers_groups_check
-
-   if [ "$config_group_exist" -ne 0 ]; then
-      config_group_exist=1
-   else
-      config_group_exist=0
-   fi
-fi
-
 yml_servers_name_get()
 {
 	 local section="$1"
@@ -140,15 +81,6 @@ yml_servers_name_get()
    server_num=$(( $server_num + 1 ))
 }
 
-cfg_new_servers_groups_get()
-{
-	 if [ -z "$1" ]; then
-      return
-   fi
-
-   ${uci_add}groups="${1}"
-}
-	   
 LOG_OUT "Start Getting【$CONFIG_NAME】Proxies Setting..."
 
 echo "" >"$match_servers"
@@ -193,11 +125,7 @@ do
       uci_add="uci -q add_list $name.$uci_name_tmp."
       uci_del="uci -q delete $name.$uci_name_tmp."
 
-      if [ "$config_group_exist" -eq 0 ] && [ "$servers_if_update" = "1" ] && [ "$servers_update" -eq 1 ]; then
-         ${uci_set}enabled="0"
-      else
-         ${uci_set}enabled="1"
-      fi
+      ${uci_set}enabled="1"
       ${uci_set}manual="0"
       ${uci_set}config="$CONFIG_NAME"
       ${uci_set}name="$server_name"
@@ -1179,12 +1107,7 @@ do
    
 
    #加入策略组
-   if [ "$servers_if_update" = "1" ] && [ "$config_group_exist" = "1" ] && [ "$servers_update" = "1" ] && [ -z "$server_num" ]; then
-      #新代理且设置默认策略组时加入指定策略组
-      config_load "openclash"
-      config_list_foreach "config" "new_servers_group" cfg_new_servers_groups_get
-   elif [ "$servers_if_update" != "1" ]; then
-      ruby -ryaml -E UTF-8 -e "
+   ruby -ryaml -E UTF-8 -e "
       Thread.new{
       begin
          Value = ${group_hash};
@@ -1223,26 +1146,9 @@ do
       end
       }.join;
       " 2>/dev/null >> $LOG_FILE &
-   fi
    let count++
 done 2>/dev/null
 
-#删除订阅中已不存在的节点
-if [ "$servers_if_update" = "1" ]; then
-     LOG_OUT "Deleting【$CONFIG_NAME】Proxies That no Longer Exists in Subscription"
-     sed -i '/#match#/d' "$match_servers" 2>/dev/null
-     cat $match_servers |awk -F '.' '{print $1}' |sort -rn |while read -r line
-     do
-        if [ -z "$line" ]; then
-           continue
-        fi
-        if [ "$(uci get openclash.@servers["$line"].manual 2>/dev/null)" = "0" ] && [ "$(uci get openclash.@servers["$line"].config 2>/dev/null)" = "$CONFIG_NAME" ]; then
-           uci delete openclash.@servers["$line"] 2>/dev/null
-        fi
-     done 2>/dev/null
-fi
-
-uci set openclash.config.servers_if_update=0
 wait
 uci commit openclash
 LOG_OUT "Config File【$CONFIG_NAME】Read Successful!"

@@ -19,7 +19,7 @@ local op_mode = string.sub(luci.sys.exec('uci get openclash.config.operation_mod
 if not op_mode then op_mode = "redir-host" end
 local lan_ip = SYS.exec("uci -q get network.lan.ipaddr |awk -F '/' '{print $1}' 2>/dev/null |tr -d '\n' || ip address show $(uci -q -p /tmp/state get network.lan.ifname || uci -q -p /tmp/state get network.lan.device) | grep -w 'inet'  2>/dev/null |grep -Eo 'inet [0-9\.]+' | awk '{print $2}' | tr -d '\n' || ip addr show 2>/dev/null | grep -w 'inet' | grep 'global' | grep 'brd' | grep -Eo 'inet [0-9\.]+' | awk '{print $2}' | head -n 1 | tr -d '\n'")
 
-m = Map("openclash", translate("Global Settings(Will Modify The Config File Or Subscribe According To The Settings On This Page)"))
+m = Map("openclash", translate("Global Settings(Will Modify The Config File According To The Settings On This Page)"))
 m.pageaction = false
 m.description = translate("Note: To restore the default configuration, click:").." <a href='javascript:void(0)' onclick='javascript:XHR.post(\""..DISP.build_url("admin","services","openclash","restore").."\",null,function(){location.reload();})'>http://"..PCDATA(lan_ip).."/cgi-bin/luci/admin/services/openclash/restore</a>"..
 "<br/>"..translate("Note: It is not recommended to enable IPv6 and related services for routing. Most of the network connection problems reported so far are related to it")..

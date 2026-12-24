@@ -20,20 +20,11 @@ ruby_read()
 
 CFG_FILE="/etc/config/openclash"
 other_group_file="/tmp/yaml_other_group.yaml"
-servers_update=$(uci get openclash.config.servers_update 2>/dev/null)
-servers_if_update=$(uci get openclash.config.servers_if_update 2>/dev/null)
 CONFIG_FILE=$(uci get openclash.config.config_path 2>/dev/null)
 CONFIG_NAME=$(echo "$CONFIG_FILE" |awk -F '/' '{print $5}' 2>/dev/null)
-UPDATE_CONFIG_FILE=$(uci get openclash.config.config_update_path 2>/dev/null)
-UPDATE_CONFIG_NAME=$(echo "$UPDATE_CONFIG_FILE" |awk -F '/' '{print $5}' 2>/dev/null)
 LOGTIME=$(echo $(date "+%Y-%m-%d %H:%M:%S"))
 LOG_FILE="/tmp/openclash.log"
 set_lock
-
-if [ ! -z "$UPDATE_CONFIG_FILE" ]; then
-   CONFIG_FILE="$UPDATE_CONFIG_FILE"
-   CONFIG_NAME="$UPDATE_CONFIG_NAME"
-fi
 
 if [ -z "$CONFIG_FILE" ]; then
 	CONFIG_FILE="/etc/openclash/config/$(ls -lt /etc/openclash/config/ | grep -E '.yaml|.yml' | head -n 1 |awk '{print $9}')"
@@ -66,21 +57,6 @@ if [ $? -ne 0 ]; then
 	exit 0
 fi
 
-#判断当前配置文件是否有策略组信息
-cfg_group_name()
-{
-   local section="$1"
-   config_get "config" "$section" "config" ""
-
-   if [ -z "$config" ]; then
-      return
-   fi
-
-   [ "$config" = "$CONFIG_NAME" ] && {
-      config_group_exist=1
-   }
-}
-
 #删除不必要的配置
 cfg_delete()
 {
@@ -106,15 +82,6 @@ cfg_delete()
 	    fi
 	 done
 }
-
-config_load "openclash"
-config_foreach cfg_group_name "groups"
-
-if [ "$servers_if_update" -eq 1 ] && [ "$servers_update" -eq 1 ] && [ "$config_group_exist" -eq 1 ]; then
-   /usr/share/openclash/yml_proxys_get.sh
-   del_lock
-   exit 0
-fi
 
 count=0
 match_group_file="/tmp/Proxy_Group"
