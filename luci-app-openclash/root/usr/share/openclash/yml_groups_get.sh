@@ -98,6 +98,15 @@ fi
 
 cfg_delete
 
+# Set a uci option under $uci_set from YAML-derived data. The value is
+# stripped of shell metacharacters and passed as a single quoted
+# argument, so it can never be re-parsed by the shell.
+uci_set_value() {
+   local v
+   v=$(printf '%s' "$2" | tr -d '\047"\\$`')
+   uci -q set "$(printf '%s%s=%s' "$uci_set" "$1" "'$v'")"
+}
+
 while [ "$count" -lt "$num" ]
 do
 
@@ -116,79 +125,72 @@ do
    name=openclash
    uci_name_tmp=$(uci add $name groups)
    uci_set="uci -q set $name.$uci_name_tmp."
+   OC_UCI_PREFIX="$name.$uci_name_tmp."
    uci_add="uci -q add_list $name.$uci_name_tmp."
    
    ${uci_set}enabled="1"
-   ${uci_set}config="$CONFIG_NAME"
-   ${uci_set}name="$group_name"
-   ${uci_set}old_name="$group_name"
-   ${uci_set}old_name_cfg="$group_name"
-   ${uci_set}type="$group_type"
+   uci_set_value config "$CONFIG_NAME"
+   uci_set_value name "$group_name"
+   uci_set_value old_name "$group_name"
+   uci_set_value old_name_cfg "$group_name"
+   uci_set_value type "$group_type"
 
-   ruby -ryaml -E UTF-8 -e "
+   OC_UCI_PREFIX="$OC_UCI_PREFIX" ruby -ryaml -E UTF-8 -e "
    begin
    Value = ${group_hash};
    Thread.new{
    #strategy
    if Value['proxy-groups'][$count].key?('strategy') then
-      group_strategy = '${uci_set}strategy=' + Value['proxy-groups'][$count]['strategy'].to_s
-      system(group_strategy)
+      system('uci', '-q', 'set', ENV['OC_UCI_PREFIX'] + 'strategy=' + (Value['proxy-groups'][$count]['strategy'].to_s))
    end
    }.join;
    
    Thread.new{
    #disable-udp
    if Value['proxy-groups'][$count].key?('disable-udp') then
-      group_disable_udp = '${uci_set}disable_udp=' + Value['proxy-groups'][$count]['disable-udp'].to_s
-      system(group_disable_udp)
+      system('uci', '-q', 'set', ENV['OC_UCI_PREFIX'] + 'disable_udp=' + (Value['proxy-groups'][$count]['disable-udp'].to_s))
    end
    }.join;
    
    Thread.new{
    #test_url
    if Value['proxy-groups'][$count].key?('url') then
-      group_test_url = '${uci_set}test_url=\"' + Value['proxy-groups'][$count]['url'].to_s + '\"'
-      system(group_test_url)
+      system('uci', '-q', 'set', ENV['OC_UCI_PREFIX'] + 'test_url=' + (Value['proxy-groups'][$count]['url'].to_s ))
    end
    }.join;
    
    Thread.new{
    #test_interval
    if Value['proxy-groups'][$count].key?('interval') then
-      group_test_interval = '${uci_set}test_interval=' + Value['proxy-groups'][$count]['interval'].to_s
-      system(group_test_interval)
+      system('uci', '-q', 'set', ENV['OC_UCI_PREFIX'] + 'test_interval=' + (Value['proxy-groups'][$count]['interval'].to_s))
    end
    }.join;
    
    Thread.new{
    #test_tolerance
    if Value['proxy-groups'][$count].key?('tolerance') then
-      group_test_tolerance = '${uci_set}tolerance=' + Value['proxy-groups'][$count]['tolerance'].to_s
-      system(group_test_tolerance)
+      system('uci', '-q', 'set', ENV['OC_UCI_PREFIX'] + 'tolerance=' + (Value['proxy-groups'][$count]['tolerance'].to_s))
    end
    }.join;
    
    Thread.new{
    #Policy Filter
    if Value['proxy-groups'][$count].key?('filter') then
-      policy_filter = '${uci_set}policy_filter=' + Value['proxy-groups'][$count]['filter'].to_s
-      system(policy_filter)
+      system('uci', '-q', 'set', ENV['OC_UCI_PREFIX'] + 'policy_filter=' + (Value['proxy-groups'][$count]['filter'].to_s))
    end
    }.join;
    
    Thread.new{
    #interface-name
    if Value['proxy-groups'][$count].key?('interface-name') then
-      interface_name = '${uci_set}interface_name=' + Value['proxy-groups'][$count]['interface-name'].to_s
-      system(interface_name)
+      system('uci', '-q', 'set', ENV['OC_UCI_PREFIX'] + 'interface_name=' + (Value['proxy-groups'][$count]['interface-name'].to_s))
    end
    }.join;
    
    Thread.new{
    #routing-mark
    if Value['proxy-groups'][$count].key?('routing-mark') then
-      routing_mark = '${uci_set}routing_mark=' + Value['proxy-groups'][$count]['routing-mark'].to_s
-      system(routing_mark)
+      system('uci', '-q', 'set', ENV['OC_UCI_PREFIX'] + 'routing_mark=' + (Value['proxy-groups'][$count]['routing-mark'].to_s))
    end
    }.join;
    
@@ -199,8 +201,7 @@ do
 	    Value['proxy-groups'][$count]['proxies'].each{
 	    |x|
 	       if Value_1.include?(x) then
-	          uci = '${uci_add}other_group=\"' + x.to_s + '\"'
-	          system(uci)
+	          system('uci', '-q', 'add_list', ENV['OC_UCI_PREFIX'] + 'other_group=' + (x.to_s ))
 	       end
 	    }
 	 end

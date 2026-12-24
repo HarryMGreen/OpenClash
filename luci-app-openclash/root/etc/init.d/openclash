@@ -1107,6 +1107,8 @@ if [ -n "$FW4" ]; then
       while ( [ -z "$(nft list sets |grep "set china_ip_route {")" ] && [ "$CHNROUTE_WAIT" -le 3 ] )
       do
          nft -f '/etc/openclash/china_ip_route.ipset' 2>/dev/null
+         CHNROUTE_WAIT=$((CHNROUTE_WAIT + 1))
+         sleep 1
       done
 
       if [ "$enable_redirect_dns" = "1" ]; then
@@ -1632,6 +1634,8 @@ if [ -n "$FW4" ]; then
          while ( [ -z "$(nft list sets |grep "set china_ip6_route {")" ] && [ "$CHNROUTE_WAIT" -le 3 ] )
          do
             nft -f '/etc/openclash/china_ip6_route.ipset' 2>/dev/null
+            CHNROUTE_WAIT=$((CHNROUTE_WAIT + 1))
+            sleep 1
          done
 
          if [ "$enable_redirect_dns" = "1" ]; then

@@ -22,6 +22,7 @@ function index()
 	entry({"admin", "services", "openclash", "flush_fakeip_cache"}, call("action_flush_fakeip_cache"))
 	entry({"admin", "services", "openclash", "restore"}, call("action_restore_config"))
 	entry({"admin", "services", "openclash", "backup"}, call("action_backup"))
+	entry({"admin", "services", "openclash", "dashboard_secret"}, call("action_dashboard_secret")).leaf = true
 	entry({"admin", "services", "openclash", "switch_mode"}, call("action_switch_mode"))
 	entry({"admin", "services", "openclash", "op_mode"}, call("action_op_mode"))
 	entry({"admin", "services", "openclash", "config_name"}, call("action_config_name"))
@@ -465,7 +466,7 @@ function action_status()
 	  clash = is_running(),
 		watchdog = is_watchdog(),
 		daip = daip(),
-		dase = dase(),
+		dase_set = (dase() or "") ~= "",
 		db_foward_port = db_foward_port(),
 		db_foward_domain = db_foward_domain(),
 		db_forward_ssl = db_foward_ssl(),
@@ -654,7 +655,19 @@ function action_gen_debug_logs()
 	luci.http.write(info)
 end
 
+-- Dashboard secret is fetched only on demand (WebSocket connect / Open
+-- Panel), never in the polled status JSON, so it is not handed out on
+-- every poll to any caller of the status endpoint.
+function action_dashboard_secret()
+	if not check_csrf() then return end
+	luci.http.prepare_content("application/json")
+	luci.http.write_json({
+		secret = dase() or ""
+	})
+end
+
 function action_backup()
+	if not check_csrf() then return end
 	local config = luci.sys.call("cp /etc/config/openclash /etc/openclash/openclash >/dev/null 2>&1")
 	local reader = ltn12_popen("tar -C '/etc/openclash/' -cz . 2>/dev/null")
 

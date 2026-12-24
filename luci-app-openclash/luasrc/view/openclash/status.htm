@@ -207,6 +207,17 @@
 			return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
 		});
 	}
+	// Dashboard secret is fetched lazily (and cached) instead of being
+	// delivered with every status poll.
+	var dash_secret = null;
+	function get_dash_secret(cb) {
+		if (dash_secret !== null) { cb(dash_secret); return; }
+		XHR.post('<%=luci.dispatcher.build_url("admin", "services", "openclash", "dashboard_secret")%>', null, function(x, resp) {
+			if (x && x.status == 200) { dash_secret = resp.secret || ""; }
+			else { dash_secret = ""; }
+			cb(dash_secret);
+		});
+	}
 	var radio_de = document.getElementById('radio-de');
 	var radio_ru_mode = document.getElementById('radio-ru-mode');
 	var radio_ru = document.getElementsByName("radios-ru");
@@ -239,7 +250,7 @@
 			   clash.innerHTML = status.clash ? '<b style=color:green><%:Running%> <%:<Limited State>%></b>' : '<b style=color:red><%:Not Running%></b>';
 			}
 			watchdog.innerHTML = status.watchdog ? '&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;<%:Daemons%>:&nbsp;&nbsp;&nbsp;<b style=color:green><%:Running%></b>' : '&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;<%:Daemons%>:&nbsp;&nbsp;&nbsp;<b style=color:red><%:Not Running%></b>';
-			dase.innerHTML = status.dase ? "<b style=color:green>"+escHtml(status.dase)+"</b>" : "<b style=color:red>"+"<%:Not Set%>"+"</b>";
+			dase.innerHTML = status.dase_set ? "<b style=color:green><%:Set%></b>" : "<b style=color:red>"+"<%:Not Set%>"+"</b>";
 			webo.innerHTML = status.clash ? '<input type="button" class="btn cbi-button cbi-button-reload" value="<%:Open Panel%>" onclick="return net_dashboard(this)"/>' : '<b style=color:red><%:Not Running%></b>';
 			close_all_connection.innerHTML = status.clash ? '<input type="button" class="btn cbi-button cbi-button-reload" value="<%:Close All Connections%>" onclick="return b_close_all_connection(this)"/>' : '<b style=color:red><%:Not Running%></b>';
 			reload_firewall.innerHTML = status.clash ? '<input type="button" class="btn cbi-button cbi-button-reload" value="<%:Reload Firewall Rules%>" onclick="return b_reload_firewall(this)"/>' : '<b style=color:red><%:Not Running%></b>';
@@ -279,15 +290,17 @@
 			};
 			
 			function ws_open() {
-				ws_t = new WebSocket(luci_protocol+"/traffic?token="+status.dase);
-				ws_c = new WebSocket(luci_protocol+"/connections?token="+status.dase);
-				ws_t.onmessage = ws_tmessage;
-				ws_c.onmessage = ws_cmessage;
-				ws_t.onerror = ws_terror;
-				ws_t.onopen = function (event) {
-					ws_connect = true;
-					ws_error = false;
-				};
+				get_dash_secret(function(secret) {
+					ws_t = new WebSocket(luci_protocol+"/traffic?token="+secret);
+					ws_c = new WebSocket(luci_protocol+"/connections?token="+secret);
+					ws_t.onmessage = ws_tmessage;
+					ws_c.onmessage = ws_cmessage;
+					ws_t.onerror = ws_terror;
+					ws_t.onopen = function (event) {
+						ws_connect = true;
+						ws_error = false;
+					};
+				});
 			};
 
 			if (status.watchdog && status.clash) {
@@ -682,17 +695,19 @@
         XHR.get('<%=luci.dispatcher.build_url("admin", "services", "openclash", "status")%>', null, function(x, status) {
         btn.disabled = true;
         btn.value    = '<%:Open Panel%>';
+        get_dash_secret(function(secret) {
         if (status.daip && window.location.hostname == status.daip) {
-            url2='<%="http://'+window.location.hostname+':'+status.cn_port+'/ui/dashboard/#/?host='+ window.location.hostname + '&port=' + status.cn_port + '&secret=' + status.dase +'"%>';
+            url2='<%="http://'+window.location.hostname+':'+status.cn_port+'/ui/dashboard/#/?host='+ window.location.hostname + '&port=' + status.cn_port + '&secret=' + secret +'"%>';
         }
         else if (status.daip && window.location.hostname != status.daip && status.db_foward_domain && status.db_foward_port) {
             var ui_proto = status.db_forward_ssl == 0 ? 'http://' : 'https://';
-            url2='<%="'+ui_proto+status.db_foward_domain+':'+status.db_foward_port+'/ui/dashboard/#/?host='+ status.db_foward_domain + '&port=' + status.db_foward_port + '&secret=' + status.dase +'"%>';
+            url2='<%="'+ui_proto+status.db_foward_domain+':'+status.db_foward_port+'/ui/dashboard/#/?host='+ status.db_foward_domain + '&port=' + status.db_foward_port + '&secret=' + secret +'"%>';
         }
         else {
             url2='<%="http://'+window.location.hostname+':'+status.cn_port+'/ui/dashboard/"%>';
         }
         winOpen(url2);
+        });
         return false;
         });
     };

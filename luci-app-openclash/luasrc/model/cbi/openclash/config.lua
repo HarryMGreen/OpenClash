@@ -72,6 +72,29 @@ function config_check(CONFIG_FILE)
 	end
 end
 
+-- Reject tar archives that would escape the extraction directory
+-- (absolute paths, ".." components) or plant links (tar-slip).
+-- Returns true only if every member is a safe relative regular path.
+function tar_safe(archive)
+	local f = io.popen("tar -tvzf " .. fs.shq(archive) .. " 2>/dev/null", "r")
+	if not f then return false end
+	for line in f:lines() do
+		local member = line:match("^%S+%s+%S+%s+%S+%s+%S+%s+%S+%s+%S+%s+(.*)$")
+		if not member then
+			f:close(); return false
+		end
+		-- first char of a verbose listing is the entry type: l/h = link
+		if line:sub(1, 1) == "l" or line:sub(1, 1) == "h" then
+			f:close(); return false
+		end
+		if member:sub(1, 1) == "/" or member:find("%.%.", 1, true) then
+			f:close(); return false
+		end
+	end
+	f:close()
+	return true
+end
+
 ful = SimpleForm("upload", translate("Config Manage"), nil)
 ful.reset = false
 ful.submit = false
@@ -143,24 +166,40 @@ HTTP.setfilehandler(
 				um.value = translate("File saved to") .. ' "/etc/openclash/config/"'
 			elseif fp == "clash" or fp == "clash_tun" or fp == "clash_meta" then
 				if string.lower(string.sub(upfile, -7, -1)) == ".tar.gz" then
-					os.execute(string.format("tar -C '/etc/openclash/core/core' -xzf '%s' >/dev/null 2>&1", (core_dir .. upfile)))
-					fs.unlink(core_dir .. upfile)
-					os.execute(string.format("mv $(echo \"/etc/openclash/core/core/$(ls /etc/openclash/core/core/)\") '/etc/openclash/core/%s' >/dev/null 2>&1", fp))
+					if tar_safe(core_dir .. upfile) then
+						os.execute(string.format("tar -C '/etc/openclash/core/core' -xzf '%s' >/dev/null 2>&1", (core_dir .. upfile)))
+						fs.unlink(core_dir .. upfile)
+						local first = io.popen('ls -1 ' .. fs.shq(core_dir) .. ' 2>/dev/null | head -n 1', "r"):read("*l")
+						if first and first ~= "" then
+							os.execute(string.format("mv '%s%s' '/etc/openclash/core/%s' >/dev/null 2>&1", core_dir, first, fp))
+						end
+					else
+						um.value = translate("Unsafe Archive Rejected")
+						fs.unlink(core_dir .. upfile)
+					end
 				elseif string.lower(string.sub(upfile, -3, -1)) == ".gz" then
 					os.execute(string.format("mv '%s' '/etc/openclash/core/%s.gz' >/dev/null 2>&1", (core_dir .. upfile), fp))
 					os.execute("gzip -fd '/etc/openclash/core/%s.gz' >/dev/null 2>&1" %fp)
 					fs.unlink("/etc/openclash/core/%s.gz" %fp)
 				else
-					os.execute(string.format("mv $(echo \"/etc/openclash/core/core/$(ls /etc/openclash/core/core/)\") '/etc/openclash/core/%s' >/dev/null 2>&1", fp))
+					local first = io.popen('ls -1 ' .. fs.shq(core_dir) .. ' 2>/dev/null | head -n 1', "r"):read("*l")
+					if first and first ~= "" then
+						os.execute(string.format("mv '%s%s' '/etc/openclash/core/%s' >/dev/null 2>&1", core_dir, first, fp))
+					end
 				end
 				os.execute("chmod 755 /etc/openclash/core/%s >/dev/null 2>&1" %fp)
 				os.execute("rm -rf %s >/dev/null 2>&1" %core_dir)
 				um.value = translate("File saved to") .. ' "/etc/openclash/core/"'
 			elseif fp == "backup-file" then
-				os.execute("tar -C '/etc/openclash/' -xzf '%s' >/dev/null 2>&1" % (backup_dir .. upfile))
-				os.execute("mv /etc/openclash/openclash /etc/config/openclash >/dev/null 2>&1")
-				fs.unlink(backup_dir .. upfile)
-				um.value = translate("Backup File Restore Successful!")
+				if tar_safe(backup_dir .. upfile) then
+					os.execute("tar -C '/etc/openclash/' -xzf '%s' >/dev/null 2>&1" % (backup_dir .. upfile))
+					os.execute("mv /etc/openclash/openclash /etc/config/openclash >/dev/null 2>&1")
+					fs.unlink(backup_dir .. upfile)
+					um.value = translate("Backup File Restore Successful!")
+				else
+					um.value = translate("Unsafe Archive Rejected")
+					fs.unlink(backup_dir .. upfile)
+				end
 			end
 			fs.unlink("/tmp/Proxy_Group")
 		end

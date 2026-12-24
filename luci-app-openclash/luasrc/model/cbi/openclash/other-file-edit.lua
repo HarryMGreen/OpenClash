@@ -29,6 +29,15 @@ else
 	end
 end
 
+-- Only the config directory is legitimately editable through this page
+-- (the sole caller, config.lua, builds /etc/openclash/config/<file> URLs).
+-- Reject anything else, including traversal via encoded path segments,
+-- before any read or write happens.
+if arg[1] ~= "config" or not file_path:match("^/etc/openclash/config/") or file_path:find("..", 1, true) then
+	luci.http.redirect(luci.dispatcher.build_url("admin/services/openclash/config"))
+	return
+end
+
 m = Map("openclash", translate("File Edit"))
 m.pageaction = false
 m.redirect = luci.dispatcher.build_url("admin/services/openclash/"..arg[1])

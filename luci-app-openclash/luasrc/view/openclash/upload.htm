@@ -12,16 +12,16 @@
 	<input type="submit" class="btn cbi-button cbi-input-reload" name="upload" value="<%:Upload%>" />
 	<input type="submit" class="btn cbi-button cbi-button-reset" value="<%:Backup%>" onclick="return backup_all_file(this)"/>
 </div>
+<form id="backup_form" method="post" action="<%=luci.dispatcher.build_url("admin", "services", "openclash", "backup")%>" style="display:none">
+	<input type="hidden" name="token" value="<%=luci.dispatcher.context.authtoken%>" />
+</form>
 <%+cbi/valuefooter%>
 
 <script type="text/javascript">//<![CDATA[
 
 function backup_all_file(btn)
 {
-	btn.value    = '<%:Backup%>';
-	btn.disabled = true;
-	window.location.href='<%="backup"%>';
-	btn.disabled = false;
+	document.getElementById('backup_form').submit();
 	return false;
 };
 

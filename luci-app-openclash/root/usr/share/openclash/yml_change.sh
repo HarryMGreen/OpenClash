@@ -317,11 +317,11 @@ chmod 600 /tmp/yaml_openclash_auth 2>/dev/null
 yml_dns_custom "$enable_custom_dns" "$5" "$append_wan_dns" "${16}"
 
 #配置文件覆写部分
-OC_DASH_SECRET="$2" OC_YAML_PATH="$5" ruby -ryaml -E UTF-8 -e "
+OC_DASH_SECRET="$2" OC_YAML_PATH="$5" OC_ARG1="$1" OC_ARG2="$2" OC_ARG3="$3" OC_ARG4="$4" OC_ARG5="$5" OC_ARG6="$6" OC_ARG7="$7" OC_ARG8="$8" OC_ARG9="$9" OC_ARG10="${10}" OC_ARG11="${11}" OC_ARG12="${12}" OC_ARG13="${13}" OC_ARG14="${14}" OC_ARG15="${15}" OC_ARG16="${16}" OC_ARG17="${17}" OC_ARG18="${18}" OC_ARG19="${19}" OC_ARG20="${20}" OC_ARG21="${21}" OC_ARG22="${22}" OC_ARG23="${23}" OC_ARG24="${24}" OC_ARG25="${25}" OC_ARG26="${26}" OC_ARG27="${27}" OC_ARG28="${28}" OC_ARG29="${29}" OC_ARG30="${30}" OC_ARG31="${31}" OC_RULE_MODE="$rule_mode" OC_TOLERANCE="$tolerance" OC_STACK_TYPE="$stack_type" OC_ENABLE_CUSTOM_DNS="$enable_custom_dns" OC_APPEND_WAN_DNS="$append_wan_dns" OC_ENABLE_TCP_CONCURRENT="$enable_tcp_concurrent" OC_ENABLE_GEOIP_DAT="$enable_geoip_dat" OC_EN_MODE_TUN="$en_mode_tun" OC_DNS_ADVANCED_SETTING="$dns_advanced_setting" OC_CUSTOM_MAINONLY_FILTER="$custom_mainonly_filter" OC_CUSTOM_FALLBACK_FILTER="$custom_fallback_filter" OC_LAN_BLOCK_GOOGLE_DNS="$lan_block_google_dns" OC_LOGTIME="$LOGTIME" ruby -ryaml -E UTF-8 -e "
 begin
    Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH']));
 rescue Exception => e
-   puts '${LOGTIME} Error: Load File Failed,【' + e.message + '】';
+   puts ENV['OC_LOGTIME'] + ' Error: Load File Failed,【' + e.message + '】';
 end;
 
 #field name check
@@ -331,22 +331,22 @@ Thread.new{
       if Value.key?('Proxy') then
          Value['proxies'] = Value['Proxy']
          Value.delete('Proxy')
-         puts '${LOGTIME} Warning: Proxy is no longer used. Auto replaced by proxies'
+         puts ENV['OC_LOGTIME'] + ' Warning: Proxy is no longer used. Auto replaced by proxies'
       end
       if Value.key?('Proxy Group') then
          Value['proxy-groups'] = Value['Proxy Group']
          Value.delete('Proxy Group')
-         puts '${LOGTIME} Warning: Proxy Group is no longer used. Auto replaced by proxy-groups'
+         puts ENV['OC_LOGTIME'] + ' Warning: Proxy Group is no longer used. Auto replaced by proxy-groups'
       end
       if Value.key?('Rule') then
          Value['rules'] = Value['Rule']
          Value.delete('Rule')
-         puts '${LOGTIME} Warning: Rule is no longer used. Auto replaced by rules'
+         puts ENV['OC_LOGTIME'] + ' Warning: Rule is no longer used. Auto replaced by rules'
       end
       if Value.key?('rule-provider') then
          Value['rule-providers'] = Value['rule-provider']
          Value.delete('rule-provider')
-         puts '${LOGTIME} Warning: rule-provider is no longer used. Auto replaced by rule-providers'
+         puts ENV['OC_LOGTIME'] + ' Warning: rule-provider is no longer used. Auto replaced by rule-providers'
       end;
    end;
 }.join;
@@ -355,33 +355,33 @@ end;
 #General
 begin
 Thread.new{
-   Value['redir-port']=$4;
-   Value['tproxy-port']=${15};
-   Value['port']=$7;
-   Value['socks-port']=$8;
-   Value['mixed-port']=${14};
-   Value['mode']='$rule_mode';
-   Value['log-level']='$9';
+   Value['redir-port']= ENV['OC_ARG4'].to_i;
+   Value['tproxy-port']= ENV['OC_ARG15'].to_i;
+   Value['port']= ENV['OC_ARG7'].to_i;
+   Value['socks-port']= ENV['OC_ARG8'].to_i;
+   Value['mixed-port']= ENV['OC_ARG14'].to_i;
+   Value['mode']=ENV['OC_RULE_MODE'];
+   Value['log-level']=ENV['OC_ARG9'];
    Value['allow-lan']=true;
-   Value['external-controller']='0.0.0.0:$3';
+   Value['external-controller']='0.0.0.0:' + ENV['OC_ARG3'];
    Value['secret']=ENV['OC_DASH_SECRET'];
    Value['bind-address']='*';
    Value['external-ui']='/usr/share/openclash/ui';
-   if $6 == 1 then
+   if ENV['OC_ARG6'] == '1' then
       Value['ipv6']=true;
    else
       Value['ipv6']=false;
    end;
-   if '${24}' != '0' then
-      Value['interface-name']='${24}';
+   if ENV['OC_ARG24'] != '0' then
+      Value['interface-name']=ENV['OC_ARG24'];
    else
       Value.delete('interface-name');
    end;
-   if ${19} == 1 then
-      Value['geodata-mode']=$enable_geoip_dat;
-      Value['geodata-loader']='${22}';
-      Value['tcp-concurrent']=$enable_tcp_concurrent;
-      Value['find-process-mode']='${29}';
+   if ENV['OC_ARG19'] == '1' then
+      Value['geodata-mode']= ENV['OC_ENABLE_GEOIP_DAT'].to_i;
+      Value['geodata-loader']=ENV['OC_ARG22'];
+      Value['tcp-concurrent']= ENV['OC_ENABLE_TCP_CONCURRENT'].to_i;
+      Value['find-process-mode']=ENV['OC_ARG29'];
    else
       if Value.key?('geodata-mode') then
          Value.delete('geodata-mode');
@@ -402,39 +402,39 @@ Thread.new{
    else
       Value['dns']['enable']=true;
    end;
-   if ${16} == 1 then
+   if ENV['OC_ARG16'] == '1' then
       Value['dns']['ipv6']=true;
    else
       Value['dns']['ipv6']=false;
    end;
    
    #dev&tun core force fake-ip
-   if ${19} == 1 and '$1' == 'redir-host' then
+   if ENV['OC_ARG19'] == '1' and ENV['OC_ARG1'] == 'redir-host' then
       Value['dns']['enhanced-mode']='redir-host';
       Value['dns'].delete('fake-ip-range');
    else
       Value['dns']['enhanced-mode']='fake-ip';
-      Value['dns']['fake-ip-range']='${30}';
+      Value['dns']['fake-ip-range']=ENV['OC_ARG30'];
    end;
 
-   Value['dns']['listen']='0.0.0.0:${13}';
+   Value['dns']['listen']='0.0.0.0:' + ENV['OC_ARG13'];
    
    #meta only
-   if ${19} == 1 and ${20} == 1 then
+   if ENV['OC_ARG19'] == '1' and ENV['OC_ARG20'] == '1' then
       Value_sniffer={'sniffer'=>{'enable'=>true}};
       Value['sniffer']=Value_sniffer['sniffer'];
-      if '$1' == 'redir-host' then
+      if ENV['OC_ARG1'] == 'redir-host' then
          Value['sniffer']['ForceDnsMapping']=true;
       else
          Value['sniffer']['ForceDnsMapping']=false;
       end;
-      if ${28} == 1 then
+      if ENV['OC_ARG28'] == '1' then
          Value['sniffer']['ParsePureIp']=true;
       else
          Value['sniffer']['ParsePureIp']=false;
       end;
       if File::exist?('/etc/openclash/custom/openclash_force_sniffing_domain.yaml') then
-         if ${23} == 1 then
+         if ENV['OC_ARG23'] == '1' then
             Value_7 = YAML.safe_load(File.read('/etc/openclash/custom/openclash_force_sniffing_domain.yaml'));
             if Value_7 != false and not Value_7['force-domain'].to_a.empty? then
                Value['sniffer']['force-domain']=Value_7['force-domain'];
@@ -448,7 +448,7 @@ Thread.new{
          end;
       end;
       if File::exist?('/etc/openclash/custom/openclash_sniffing_domain_filter.yaml') then
-         if ${23} == 1 then
+         if ENV['OC_ARG23'] == '1' then
             Value_7 = YAML.safe_load(File.read('/etc/openclash/custom/openclash_sniffing_domain_filter.yaml'));
             if Value_7 != false and not Value_7['skip-sni'].to_a.empty? then
                Value['sniffer']['skip-domain']=Value_7['skip-sni'];
@@ -466,7 +466,7 @@ Thread.new{
          end;
       end;
       if File::exist?('/etc/openclash/custom/openclash_sniffing_ports_filter.yaml') then
-         if ${23} == 1 then
+         if ENV['OC_ARG23'] == '1' then
             Value_7 = YAML.safe_load(File.read('/etc/openclash/custom/openclash_sniffing_ports_filter.yaml'));
             if Value_7 != false and not Value_7['sniff'].to_a.empty? then
                Value['sniffer']['sniff']=Value_7['sniff'];
@@ -485,7 +485,7 @@ Thread.new{
       if Value.key?('sniffer') then
          Value.delete('sniffer');
       end;
-      if '${26}' == 'TUN' then
+      if ENV['OC_ARG26'] == 'TUN' then
          Value_tun_sniff={'experimental'=>{'sniff-tls-sni'=>true}};
          Value['experimental'] = Value_tun_sniff['experimental'];
       else
@@ -495,10 +495,10 @@ Thread.new{
       end;
    end;
    Value_2={'tun'=>{'enable'=>true}};
-   if $en_mode_tun != 0 then
+   if ENV['OC_EN_MODE_TUN'] != '0' then
       Value['tun']=Value_2['tun'];
-      Value['tun']['stack']='$stack_type';
-      if ${19} == 1 then
+      Value['tun']['stack']=ENV['OC_STACK_TYPE'];
+      if ENV['OC_ARG19'] == '1' then
          Value['tun']['device']='utun';
          Value['tun']['mtu']=65535;
       end;
@@ -520,7 +520,7 @@ Thread.new{
    else
       Value['profile']['store-selected']=true;
    end;
-   if ${17} != 1 then
+   if ENV['OC_ARG17'] != '1' then
       Value['profile']['store-fake-ip']=false;
    else
       Value['profile']['store-fake-ip']=true;
@@ -536,30 +536,30 @@ Thread.new{
    end;
 }.join;
 rescue Exception => e
-   puts '${LOGTIME} Error: Set General Failed,【' + e.message + '】';
+   puts ENV['OC_LOGTIME'] + ' Error: Set General Failed,【' + e.message + '】';
 end;
 
 #Custom dns
 begin
 Thread.new{
-   if '$enable_custom_dns' == '1' or '$append_wan_dns' == '1' then
+   if ENV['OC_ENABLE_CUSTOM_DNS'] == '1' or ENV['OC_APPEND_WAN_DNS'] == '1' then
       if File::exist?('/tmp/yaml_config.namedns.yaml') then
          Value_1 = YAML.safe_load(File.read('/tmp/yaml_config.namedns.yaml'));
-         if '$enable_custom_dns' == '1' then
+         if ENV['OC_ENABLE_CUSTOM_DNS'] == '1' then
             Value['dns']['nameserver'] = Value_1['nameserver'].uniq;
-         elsif '$append_wan_dns' == '1' then
+         elsif ENV['OC_APPEND_WAN_DNS'] == '1' then
             if Value['dns'].has_key?('nameserver') then
                Value['dns']['nameserver'] = Value['dns']['nameserver'] | Value_1['nameserver'];
             else
                Value['dns']['nameserver'] = Value_1['nameserver'].uniq;
             end;
          end;
-         if File::exist?('/tmp/yaml_config.falldns.yaml') and '$enable_custom_dns' == '1' then
+         if File::exist?('/tmp/yaml_config.falldns.yaml') and ENV['OC_ENABLE_CUSTOM_DNS'] == '1' then
             Value_2 = YAML.safe_load(File.read('/tmp/yaml_config.falldns.yaml'));
             Value['dns']['fallback'] = Value_2['fallback'].uniq;
          end;
-      elsif '$enable_custom_dns' == '1' then
-         puts '${LOGTIME} Error: Nameserver Option Must Be Setted, Stop Customing DNS Servers';
+      elsif ENV['OC_ENABLE_CUSTOM_DNS'] == '1' then
+         puts ENV['OC_LOGTIME'] + ' Error: Nameserver Option Must Be Setted, Stop Customing DNS Servers';
       end;
    end;
 }.join;
@@ -569,7 +569,7 @@ end;
 begin
 Thread.new{
    if not Value['dns'].key?('nameserver') or Value['dns']['nameserver'].to_a.empty? then
-      puts '${LOGTIME} Detected That The nameserver DNS Option Has No Server Set, Starting To Complete...';
+      puts ENV['OC_LOGTIME'] + ' Detected That The nameserver DNS Option Has No Server Set, Starting To Complete...';
       Value_1={'nameserver'=>['114.114.114.114','119.29.29.29','223.5.5.5','https://doh.pub/dns-query','https://223.5.5.5/dns-query']};
       Value_2={'fallback'=>['https://dns.cloudflare.com/dns-query','https://public.dns.iij.jp/dns-query','https://jp.tiar.app/dns-query','https://jp.tiarap.org/dns-query']};
       Value['dns'].merge!(Value_1);
@@ -581,7 +581,7 @@ end;
 #default-nameserver
 begin
 Thread.new{
-   if '$enable_custom_dns' == '1' then
+   if ENV['OC_ENABLE_CUSTOM_DNS'] == '1' then
       if File::exist?('/tmp/yaml_config.defaultdns.yaml') then
          Value_1 = YAML.safe_load(File.read('/tmp/yaml_config.defaultdns.yaml'));
          if Value['dns'].has_key?('default-nameserver') then
@@ -591,8 +591,8 @@ Thread.new{
          end;
       end;
    end;
-   if ${27} == 1 then
-      if ${19} == 1 then
+   if ENV['OC_ARG27'] == '1' then
+      if ENV['OC_ARG19'] == '1' then
          reg = /(^https:\/\/|^tls:\/\/|^quic:\/\/)?((\d|[1-9]\d|1\d\d|2[0-4]\d|25[0-5])\.){3}(\d|[1-9]\d|1\d\d|2[0-4]\d|25[0-5])(?::(?:[0-9]|[1-9][0-9]{1,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?/;
          reg6 = /(^https:\/\/|^tls:\/\/|^quic:\/\/)?(?:(?:(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4})|(([0-9A-Fa-f]{1,4}:){6}:[0-9A-Fa-f]{1,4})|(([0-9A-Fa-f]{1,4}:){5}:([0-9A-Fa-f]{1,4}:)?[0-9A-Fa-f]{1,4})|(([0-9A-Fa-f]{1,4}:){4}:([0-9A-Fa-f]{1,4}:){0,2}[0-9A-Fa-f]{1,4})|(([0-9A-Fa-f]{1,4}:){3}:([0-9A-Fa-f]{1,4}:){0,3}[0-9A-Fa-f]{1,4})|(([0-9A-Fa-f]{1,4}:){2}:([0-9A-Fa-f]{1,4}:){0,4}[0-9A-Fa-f]{1,4})|(([0-9A-Fa-f]{1,4}:){6}((\b((25[0-5])|(1\d{2})|(2[0-4]\d)|(\d{1,2}))\b)\.){3}(\b((25[0-5])|(1\d{2})|(2[0-4]\d)|(\d{1,2}))\b))|(([0-9A-Fa-f]{1,4}:){0,5}:((\b((25[0-5])|(1\d{2})|(2[0-4]\d)|(\d{1,2}))\b)\.){3}(\b((25[0-5])|(1\d{2})|(2[0-4]\d)|(\d{1,2}))\b))|(::([0-9A-Fa-f]{1,4}:){0,5}((\b((25[0-5])|(1\d{2})|(2[0-4]\d)|(\d{1,2}))\b)\.){3}(\b((25[0-5])|(1\d{2})|(2[0-4]\d)|(\d{1,2}))\b))|([0-9A-Fa-f]{1,4}::([0-9A-Fa-f]{1,4}:){0,5}[0-9A-Fa-f]{1,4})|(::([0-9A-Fa-f]{1,4}:){0,6}[0-9A-Fa-f]{1,4})|(([0-9A-Fa-f]{1,4}:){1,7}:))|\[(?:(?:(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4})|(([0-9A-Fa-f]{1,4}:){6}:[0-9A-Fa-f]{1,4})|(([0-9A-Fa-f]{1,4}:){5}:([0-9A-Fa-f]{1,4}:)?[0-9A-Fa-f]{1,4})|(([0-9A-Fa-f]{1,4}:){4}:([0-9A-Fa-f]{1,4}:){0,2}[0-9A-Fa-f]{1,4})|(([0-9A-Fa-f]{1,4}:){3}:([0-9A-Fa-f]{1,4}:){0,3}[0-9A-Fa-f]{1,4})|(([0-9A-Fa-f]{1,4}:){2}:([0-9A-Fa-f]{1,4}:){0,4}[0-9A-Fa-f]{1,4})|(([0-9A-Fa-f]{1,4}:){6}((\b((25[0-5])|(1\d{2})|(2[0-4]\d)|(\d{1,2}))\b)\.){3}(\b((25[0-5])|(1\d{2})|(2[0-4]\d)|(\d{1,2}))\b))|(([0-9A-Fa-f]{1,4}:){0,5}:((\b((25[0-5])|(1\d{2})|(2[0-4]\d)|(\d{1,2}))\b)\.){3}(\b((25[0-5])|(1\d{2})|(2[0-4]\d)|(\d{1,2}))\b))|(::([0-9A-Fa-f]{1,4}:){0,5}((\b((25[0-5])|(1\d{2})|(2[0-4]\d)|(\d{1,2}))\b)\.){3}(\b((25[0-5])|(1\d{2})|(2[0-4]\d)|(\d{1,2}))\b))|([0-9A-Fa-f]{1,4}::([0-9A-Fa-f]{1,4}:){0,5}[0-9A-Fa-f]{1,4})|(::([0-9A-Fa-f]{1,4}:){0,6}[0-9A-Fa-f]{1,4})|(([0-9A-Fa-f]{1,4}:){1,7}:))\](?::(?:[0-9]|[1-9][0-9]{1,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?/i;
       else
@@ -617,13 +617,13 @@ Thread.new{
    end;
 }.join;
 rescue Exception => e
-   puts '${LOGTIME} Error: Set default-nameserver Failed,【' + e.message + '】';
+   puts ENV['OC_LOGTIME'] + ' Error: Set default-nameserver Failed,【' + e.message + '】';
 end;
 
 #proxy server dns
 begin
 Thread.new{
-   if '$enable_custom_dns' == '1' then
+   if ENV['OC_ENABLE_CUSTOM_DNS'] == '1' then
       if File::exist?('/tmp/yaml_config.proxynamedns.yaml') then
          Value_1 = YAML.safe_load(File.read('/tmp/yaml_config.proxynamedns.yaml'));
          Value_1['proxy-server-nameserver'] = Value_1['proxy-server-nameserver'].uniq;
@@ -636,9 +636,9 @@ end;
 #mainonly-filter
 begin
 Thread.new{
-   if '$custom_mainonly_filter' == '1' then
+   if ENV['OC_CUSTOM_MAINONLY_FILTER'] == '1' then
       if not YAML.safe_load(File.read('/etc/openclash/custom/openclash_custom_mainonly_filter.yaml')) then
-         puts '${LOGTIME} Error: Unable To Parse Custom MainOnly-Filter File, Ignore...';
+         puts ENV['OC_LOGTIME'] + ' Error: Unable To Parse Custom MainOnly-Filter File, Ignore...';
       else
          Value['dns']['mainonly-filter'] = YAML.safe_load(File.read('/etc/openclash/custom/openclash_custom_mainonly_filter.yaml'))['mainonly-filter'];
       end;
@@ -649,11 +649,11 @@ end;
 #fallback-filter
 begin
 Thread.new{
-   if '$custom_fallback_filter' == '1' then
+   if ENV['OC_CUSTOM_FALLBACK_FILTER'] == '1' then
       if not Value['dns'].key?('fallback') then
-         puts '${LOGTIME} Error: Fallback-Filter Need fallback of DNS Been Setted, Ignore...';
+         puts ENV['OC_LOGTIME'] + ' Error: Fallback-Filter Need fallback of DNS Been Setted, Ignore...';
       elsif not YAML.safe_load(File.read('/etc/openclash/custom/openclash_custom_fallback_filter.yaml')) then
-         puts '${LOGTIME} Error: Unable To Parse Custom Fallback-Filter File, Ignore...';
+         puts ENV['OC_LOGTIME'] + ' Error: Unable To Parse Custom Fallback-Filter File, Ignore...';
       else
          Value['dns']['fallback-filter'] = YAML.safe_load(File.read('/etc/openclash/custom/openclash_custom_fallback_filter.yaml'))['fallback-filter'];
       end;
@@ -664,7 +664,7 @@ end;
 #nameserver-policy
 begin
 Thread.new{
-   if '$dns_advanced_setting' == '1' then
+   if ENV['OC_DNS_ADVANCED_SETTING'] == '1' then
       if File::exist?('/etc/openclash/custom/openclash_custom_domain_dns_policy.list') then
          Value_6 = YAML.safe_load(File.read('/etc/openclash/custom/openclash_custom_domain_dns_policy.list'));
          if Value_6 != false and not Value_6.nil? then
@@ -679,13 +679,13 @@ Thread.new{
    end;
 }.join;
 rescue Exception => e
-   puts '${LOGTIME} Error: Set Nameserver-Policy Failed,【' + e.message + '】';
+   puts ENV['OC_LOGTIME'] + ' Error: Set Nameserver-Policy Failed,【' + e.message + '】';
 end;
 
 #fake-ip-filter
 begin
 Thread.new{
-   if '$1' == 'fake-ip' then
+   if ENV['OC_ARG1'] == 'fake-ip' then
       if File::exist?('/etc/openclash/custom/openclash_custom_fake_filter.list') then
          Value_4 = IO.readlines('/etc/openclash/custom/openclash_custom_fake_filter.list');
          if not Value_4.empty? then
@@ -708,7 +708,7 @@ Thread.new{
             end;
          end;
       end;
-      if '$lan_block_google_dns' != '0' then
+      if ENV['OC_LAN_BLOCK_GOOGLE_DNS'] != '0' then
          if Value['dns'].has_key?('fake-ip-filter') and not Value['dns']['fake-ip-filter'].to_a.empty? then
             Value['dns']['fake-ip-filter'].insert(-1,'+.dns.google');
             Value['dns']['fake-ip-filter']=Value['dns']['fake-ip-filter'].uniq;
@@ -716,7 +716,7 @@ Thread.new{
             Value['dns'].merge!({'fake-ip-filter'=>['+.dns.google']});
          end;
       end;
-   elsif ${19} != 1 then
+   elsif ENV['OC_ARG19'] != '1' then
       if Value['dns'].has_key?('fake-ip-filter') and not Value['dns']['fake-ip-filter'].to_a.empty? then
          Value['dns']['fake-ip-filter'].insert(-1,'+.*');
          Value['dns']['fake-ip-filter']=Value['dns']['fake-ip-filter'].uniq;
@@ -726,7 +726,7 @@ Thread.new{
    end;
 }.join;
 rescue Exception => e
-   puts '${LOGTIME} Error: Set Fake-IP-Filter Failed,【' + e.message + '】';
+   puts ENV['OC_LOGTIME'] + ' Error: Set Fake-IP-Filter Failed,【' + e.message + '】';
 end;
 
 #custom hosts
@@ -743,7 +743,7 @@ Thread.new{
                Value['hosts']=Value_3;
             end;
             Value['hosts'].uniq;
-            puts '${LOGTIME} Warning: You May Need to Turn off The Rebinding Protection Option of Dnsmasq When Hosts Has Set a Reserved Address';
+            puts ENV['OC_LOGTIME'] + ' Warning: You May Need to Turn off The Rebinding Protection Option of Dnsmasq When Hosts Has Set a Reserved Address';
          end;
       rescue
          Value_3 = IO.readlines('/etc/openclash/custom/openclash_custom_hosts.list');
@@ -756,29 +756,29 @@ Thread.new{
                Value_3.each{|x| Value['hosts'].merge!(x)};
             end;
             Value['hosts'].uniq;
-            puts '${LOGTIME} Warning: You May Need to Turn off The Rebinding Protection Option of Dnsmasq When Hosts Has Set a Reserved Address';
+            puts ENV['OC_LOGTIME'] + ' Warning: You May Need to Turn off The Rebinding Protection Option of Dnsmasq When Hosts Has Set a Reserved Address';
          end;
       end;
    end;
 }.join;
 rescue Exception => e
-   puts '${LOGTIME} Error: Set Hosts Rules Failed,【' + e.message + '】';
+   puts ENV['OC_LOGTIME'] + ' Error: Set Hosts Rules Failed,【' + e.message + '】';
 end;
 
 #tolerance
 begin
 Thread.new{
-   if '$tolerance' != '0' then
+   if ENV['OC_TOLERANCE'] != '0' then
       Value['proxy-groups'].each{
          |x|
             if x['type'] == 'url-test' then
-               x['tolerance']='${tolerance}';
+               x['tolerance']=ENV['OC_TOLERANCE'];
             end
          };
    end;
 }.join;
 rescue Exception => e
-	puts '${LOGTIME} Error: Set Url-Test Group Tolerance Failed,【' + e.message + '】';
+	puts ENV['OC_LOGTIME'] + ' Error: Set Url-Test Group Tolerance Failed,【' + e.message + '】';
 end;
 
 #auth
@@ -792,7 +792,7 @@ Thread.new{
    end;
 }.join;
 rescue Exception => e
-   puts '${LOGTIME} Error: Set authentication Failed,【' + e.message + '】';
+   puts ENV['OC_LOGTIME'] + ' Error: Set authentication Failed,【' + e.message + '】';
 end;
 
 #Vmess-ws formalt check, not support proxy-provider
@@ -837,19 +837,19 @@ Thread.new{
    end;
 }.join;
 rescue Exception => e
-   puts '${LOGTIME} Error: Edit Vmess Compatible Failed,【' + e.message + '】';
+   puts ENV['OC_LOGTIME'] + ' Error: Edit Vmess Compatible Failed,【' + e.message + '】';
 end;
 
 #client-fingerprint
 begin
 Thread.new{
-   if '${31}' != '0' and ${19} == 1 then
+   if ENV['OC_ARG31'] != '0' and ENV['OC_ARG19'] == '1' then
       if Value.key?('proxies') and not Value['proxies'].nil? then
          Value['proxies'].each{
          |x|
             if x['type'] == 'vmess' or x['type'] == 'vless' or x['type'] == 'trojan' then
-               if x['client-fingerprint'] != '${31}' then
-                  x['client-fingerprint'] = '${31}';
+               if x['client-fingerprint'] != ENV['OC_ARG31'] then
+                  x['client-fingerprint'] = ENV['OC_ARG31'];
                end;
             end;
          };
@@ -857,7 +857,7 @@ Thread.new{
    end;
 }.join;
 rescue Exception => e
-   puts '${LOGTIME} Error: Edit Client-fingerprint Failed,【' + e.message + '】';
+   puts ENV['OC_LOGTIME'] + ' Error: Edit Client-fingerprint Failed,【' + e.message + '】';
 ensure
-   File.open('$5','w') {|f| YAML.dump(Value, f)};
+   File.open(ENV['OC_ARG5'],'w') {|f| YAML.dump(Value, f)};
 end" 2>/dev/null >> $LOG_FILE
