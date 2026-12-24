@@ -7,7 +7,10 @@ OC_LOCK_FILE="/tmp/lock/openclash_history_get.lock"
 
 close_all_conection() {
    SECRET=$(uci -q get openclash.config.dashboard_password)
-   LAN_IP=$(uci -q get network.lan.ipaddr |awk -F '/' '{print $1}' 2>/dev/null || ip addr show 2>/dev/null | grep -w 'inet' | grep 'global' | grep 'brd' | grep -Eo 'inet [0-9\.]+' | awk '{print $2}' | head -n 1)
+   # The uci|awk pipeline always exits 0, so the fallback must test the
+   # captured value instead of relying on ||
+   LAN_IP=$(uci -q get network.lan.ipaddr |awk -F '/' '{print $1}' 2>/dev/null | tr -d '\n')
+   [ -z "$LAN_IP" ] && LAN_IP=$(ip addr show 2>/dev/null | grep -w 'inet' | grep 'global' | grep 'brd' | grep -Eo 'inet [0-9.]+' | awk '{print $2}' | head -n 1)
    PORT=$(uci -q get openclash.config.cn_port)
    # Pass the secret through a root-only temp config file so it never appears
    # in curl's argv (argv is world-readable via /proc/*/cmdline)

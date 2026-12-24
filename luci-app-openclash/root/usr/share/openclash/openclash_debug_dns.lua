@@ -21,13 +21,13 @@ local function debug_dns()
 	local port = uci:get("openclash", "config", "cn_port")
 	local passwd = uci:get("openclash", "config", "dashboard_password") or ""
 
-	if datatype.hostname(addr) and ip and port then
+	if addr and datatype.hostname(addr) and ip and port then
 		info = fs.curl_secret(passwd, string.format('-sL -m 3 -H "Content-Type: application/json" -XGET http://%s:%s/dns/query?name="%s"', fs.shq(ip), fs.shq(port), addr))
 		if info then
 			info = json.parse(info)
 		end
 		if info then
-			print("Status: "..(info.Status))
+			print("Status: "..tostring(info.Status or ""))
 			print("TC: "..tostring(info.TC))
 			print("RD: "..tostring(info.RD))
 			print("RA: "..tostring(info.RA))
@@ -35,39 +35,39 @@ local function debug_dns()
 			print("CD: "..tostring(info.CD))
 			print("")
 			print("Question: ")
-			for _, v in pairs(info.Question) do
-				print("  Name: "..(v.Name))
-				print("  Qtype: "..(v.Qtype))
-				print("  Qclass: "..(v.Qclass))
+			for _, v in pairs(info.Question or {}) do
+				print("  Name: "..(v.Name or ""))
+				print("  Qtype: "..(v.Qtype or ""))
+				print("  Qclass: "..(v.Qclass or ""))
 				print("")
 			end
 			if info.Answer then
 				print("Answer: ")
 				for _, v in pairs(info.Answer) do
-					print("  TTL: "..(v.TTL))
-					print("  data: "..(v.data:gsub("\n?", "")))
-					print("  name: "..(v.name))
-					print("  type: "..(v.type))
+					print("  TTL: "..(v.TTL or ""))
+					print("  data: "..((v.data or ""):gsub("\n?", "")))
+					print("  name: "..(v.name or ""))
+					print("  type: "..(v.type or ""))
 					print("")
 				end
 			end
 			if info.Additional then
 				print("Additional: ")
 				for _, v in pairs(info.Additional) do
-					print("  TTL: "..(v.TTL))
-					print("  data: "..(v.data:gsub("\n?", "")))
-					print("  name: "..(v.name))
-					print("  type: "..(v.type))
+					print("  TTL: "..(v.TTL or ""))
+					print("  data: "..((v.data or ""):gsub("\n?", "")))
+					print("  name: "..(v.name or ""))
+					print("  type: "..(v.type or ""))
 					print("")
 				end
 			end
 			if info.Authority then
 				print("Authority: ")
 				for _, v in pairs(info.Authority) do
-					print("  TTL: "..(v.TTL))
-					print("  data: "..(v.data:gsub("\n?", "")))
-					print("  name: "..(v.name))
-					print("  type: "..(v.type))
+					print("  TTL: "..(v.TTL or ""))
+					print("  data: "..((v.data or ""):gsub("\n?", "")))
+					print("  name: "..(v.name or ""))
+					print("  type: "..(v.type or ""))
 					print("")
 				end
 			end

@@ -132,7 +132,7 @@ yml_other_set()
             Value_1 = YAML.safe_load(File.read('/tmp/yaml_groups.yaml'));
             if Value.has_key?('proxy-groups') and not Value['proxy-groups'].to_a.empty? then
                Value['proxy-groups'] = Value['proxy-groups'] + Value_1;
-               Value['proxy-groups'].uniq;
+               Value['proxy-groups'] = Value['proxy-groups'].uniq;
             else
                Value['proxy-groups'] = Value_1;
             end;
@@ -141,7 +141,7 @@ yml_other_set()
             Value_2 = YAML.safe_load(File.read('/tmp/yaml_servers.yaml'));
             if Value.has_key?('proxies') and not Value['proxies'].to_a.empty? then
                Value['proxies'] = Value['proxies'] + Value_2['proxies'];
-               Value['proxies'].uniq;
+               Value['proxies'] = Value['proxies'].uniq;
             else
                Value['proxies']=Value_2['proxies'];
             end
@@ -192,7 +192,7 @@ yml_other_set()
                               Value['script']['code'] = Value_1['script']['code'];
                            end;
                            if Value['script'].key?('shortcuts') and Value_1['script'].key?('shortcuts') and not Value_1['script']['shortcuts'].to_a.empty? then
-                              Value['script']['shortcuts'].merge!(Value_1['script']['shortcuts']).uniq;
+                              Value['script']['shortcuts'].merge!(Value_1['script']['shortcuts']);
                            elsif Value_1['script'].key?('shortcuts') and not Value_1['script']['shortcuts'].to_a.empty? then
                               Value['script']['shortcuts'] = Value_1['script']['shortcuts'];
                            end;
@@ -271,26 +271,30 @@ yml_other_set()
             if Value_1 != false then
                if Value_1.class.to_s == 'Hash' then
                  if not Value_1['rules'].to_a.empty? and Value_1['rules'].class.to_s == 'Array' then
-                     Value_1.each{|x|
+                     to_del = []
+                     Value_1['rules'].each{|x|
                      if ENV['OC_ARG10'] != '1' then
                         if x =~ /(^GEOSITE,|^AND,|^OR,|^NOT,|^IP-SUFFIX,|^SRC-IP-SUFFIX,|^IN-TYPE,|^SUB-RULE,|PORT,[0-9]+\/+|PORT,[0-9]+-+)/ or x.split(',')[-1] == 'tcp' or x.split(',')[-1] == 'udp' then
                            puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【' + x + '】'
-                           Value_1.delete(x);
+                           to_del << x
                         end;
                      end;
                      };
+                     to_del.each{|r| Value_1['rules'].delete(r)}
                     Value['rules'] = Value_1['rules'];
                     Value['rules'] = Value['rules'].uniq;
                  end;
                elsif Value_1.class.to_s == 'Array' then
+                  to_del = []
                   Value_1.each{|x|
-                     if ENV['OC_ARG10'] != '1' then
-                        if x =~ /(^GEOSITE,|^AND,|^OR,|^NOT,|^IP-SUFFIX,|^SRC-IP-SUFFIX,|^IN-TYPE,|^SUB-RULE,|PORT,[0-9]+\/+|PORT,[0-9]+-+)/ or x.split(',')[-1] == 'tcp' or x.split(',')[-1] == 'udp' then
-                           puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【' + x + '】'
-                           Value_1.delete(x);
-                        end;
+                  if ENV['OC_ARG10'] != '1' then
+                     if x =~ /(^GEOSITE,|^AND,|^OR,|^NOT,|^IP-SUFFIX,|^SRC-IP-SUFFIX,|^IN-TYPE,|^SUB-RULE,|PORT,[0-9]+\/+|PORT,[0-9]+-+)/ or x.split(',')[-1] == 'tcp' or x.split(',')[-1] == 'udp' then
+                        puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【' + x + '】'
+                        to_del << x
                      end;
+                  end;
                   };
+                  to_del.each{|r| Value_1.delete(r)}
                   Value['rules'] = Value_1;
                   Value['rules'] = Value['rules'].uniq;
                end;
@@ -302,26 +306,30 @@ yml_other_set()
                if Value['rules'].to_a.empty? then
                   if Value_2.class.to_s == 'Hash' then
                      if not Value_2['rules'].to_a.empty? and Value_2['rules'].class.to_s == 'Array' then
-                        Value_2.each{|x|
-                           if ENV['OC_ARG10'] != '1' then
-                              if x =~ /(^GEOSITE,|^AND,|^OR,|^NOT,|^IP-SUFFIX,|^SRC-IP-SUFFIX,|^IN-TYPE,|^SUB-RULE,|PORT,[0-9]+\/+|PORT,[0-9]+-+)/ or x.split(',')[-1] == 'tcp' or x.split(',')[-1] == 'udp' then
-                                 puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【' + x + '】'
-                                 Value_2.delete(x);
-                              end;
+                        to_del = []
+                        Value_2['rules'].each{|x|
+                        if ENV['OC_ARG10'] != '1' then
+                           if x =~ /(^GEOSITE,|^AND,|^OR,|^NOT,|^IP-SUFFIX,|^SRC-IP-SUFFIX,|^IN-TYPE,|^SUB-RULE,|PORT,[0-9]+\/+|PORT,[0-9]+-+)/ or x.split(',')[-1] == 'tcp' or x.split(',')[-1] == 'udp' then
+                              puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【' + x + '】'
+                              to_del << x
                            end;
+                        end;
                         };
+                        to_del.each{|r| Value_2['rules'].delete(r)}
                         Value['rules'] = Value_2['rules'];
                         Value['rules'] = Value['rules'].uniq;
                      end;
                   elsif Value_2.class.to_s == 'Array' then
+                     to_del = []
                      Value_2.each{|x|
-                        if ENV['OC_ARG10'] != '1' then
-                           if x =~ /(^GEOSITE,|^AND,|^OR,|^NOT,|^IP-SUFFIX,|^SRC-IP-SUFFIX,|^IN-TYPE,|^SUB-RULE,|PORT,[0-9]+\/+|PORT,[0-9]+-+)/ or x.split(',')[-1] == 'tcp' or x.split(',')[-1] == 'udp' then
-                              puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【' + x + '】'
-                              Value_2.delete(x);
-                           end;
+                     if ENV['OC_ARG10'] != '1' then
+                        if x =~ /(^GEOSITE,|^AND,|^OR,|^NOT,|^IP-SUFFIX,|^SRC-IP-SUFFIX,|^IN-TYPE,|^SUB-RULE,|PORT,[0-9]+\/+|PORT,[0-9]+-+)/ or x.split(',')[-1] == 'tcp' or x.split(',')[-1] == 'udp' then
+                           puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【' + x + '】'
+                           to_del << x
                         end;
+                     end;
                      };
+                     to_del.each{|r| Value_2.delete(r)}
                      Value['rules'] = Value_2;
                      Value['rules'] = Value['rules'].uniq;
                   end;

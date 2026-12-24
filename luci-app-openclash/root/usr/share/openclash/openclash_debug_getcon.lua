@@ -36,19 +36,17 @@ local function debug_getcon()
 			info = json.parse(info)
 		end
 		if info then
-			for i = 1, #(info.connections) do
-				if info.connections[i].metadata.host == "" then
-					host = "Empty"
-				else
-					host = info.connections[i].metadata.host
-				end
+			for i = 1, #(info.connections or {}) do
+				local cn = info.connections[i]
+				local md = cn.metadata or {}
+				host = (md.host and md.host ~= "") and md.host or "Empty"
 				if not addr then
 					-- Append connection metadata directly to the log file; the
 					-- previous shell echo allowed command injection via remote-
 					-- controlled connection values (SNI/Host, rulePayload, chains)
 					local dbg = io.open("/tmp/openclash_debug.log", "a")
 					if dbg then
-						dbg:write(string.format("%s. SourceIP:【%s】 - Host:【%s】 - DestinationIP:【%s】 - Network:【%s】 - RulePayload:【%s】 - Lastchain:【%s】\n", i, (info.connections[i].metadata.sourceIP), host, (info.connections[i].metadata.destinationIP), (info.connections[i].metadata.network), (info.connections[i].rulePayload),(info.connections[i].chains[1])))
+						dbg:write(string.format("%s. SourceIP:【%s】 - Host:【%s】 - DestinationIP:【%s】 - Network:【%s】 - RulePayload:【%s】 - Lastchain:【%s】\n", i, md.sourceIP or "", host, md.destinationIP or "", md.network or "", cn.rulePayload or "", (cn.chains or {})[1] or ""))
 						dbg:close()
 					end
 				elseif addr == "netflix-nflxvideo" then
@@ -56,25 +54,25 @@ local function debug_getcon()
 						print(host)
 					end
 				else
-					if datatype.hostname(addr) and string.lower(addr) == host  or datatype.ipaddr(addr) and addr == (info.connections[i].metadata.destinationIP) then
-						print("id: "..(info.connections[i].id))
-						print("start: "..(info.connections[i].start))
-						print("download: "..s(info.connections[i].download))
-						print("upload: "..s(info.connections[i].upload))
-						print("rule: "..(info.connections[i].rule))
-						print("rulePayload: "..(info.connections[i].rulePayload))
+					if datatype.hostname(addr) and string.lower(addr) == host  or datatype.ipaddr(addr) and addr == md.destinationIP then
+						print("id: "..(cn.id or ""))
+						print("start: "..(cn.start or ""))
+						print("download: "..s(cn.download or 0))
+						print("upload: "..s(cn.upload or 0))
+						print("rule: "..(cn.rule or ""))
+						print("rulePayload: "..(cn.rulePayload or ""))
 						print("chains: ")
-						for o = 1, #(info.connections[i].chains) do
-							print("  "..o..": "..(info.connections[i].chains[o]))
+						for o = 1, #(cn.chains or {}) do
+							print("  "..o..": "..(cn.chains[o] or ""))
 						end
 						print("metadata: ")
-						print("  sourceIP: "..(info.connections[i].metadata.sourceIP))
-						print("  sourcePort: "..(info.connections[i].metadata.sourcePort))
+						print("  sourceIP: "..(md.sourceIP or ""))
+						print("  sourcePort: "..(md.sourcePort or ""))
 						print("  host: "..host)
-						print("  destinationIP: "..(info.connections[i].metadata.destinationIP))
-						print("  destinationPort: "..(info.connections[i].metadata.destinationPort))
-						print("  network: "..(info.connections[i].metadata.network))
-						print("  type: "..(info.connections[i].metadata.type))
+						print("  destinationIP: "..(md.destinationIP or ""))
+						print("  destinationPort: "..(md.destinationPort or ""))
+						print("  network: "..(md.network or ""))
+						print("  type: "..(md.type or ""))
 						print("")
 					end
 				end

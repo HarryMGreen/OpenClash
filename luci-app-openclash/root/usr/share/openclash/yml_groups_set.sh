@@ -52,14 +52,19 @@ set_groups()
 
 set_relay_groups()
 {
+   # Reset per call: otherwise a plain entry following a #relay# entry
+   # re-uses the previous server's number/name.
+   server_relay_num=""
+   server_group_name=""
+
    if [ -z "$1" ]; then
       return
    fi
-   
+
    if [ "$add_for_this" -eq 1 ]; then
       return
    fi
-   
+
    if [ -n "$(echo "$1" |grep "#relay#")" ]; then
       server_relay_num=$(echo "$1" |awk -F '#relay#' '{print $2}')
       server_group_name=$(echo "$1" |awk -F '#relay#' '{print $1}')
@@ -242,11 +247,9 @@ if [ -n "$if_game_group" ]; then
       del_lock
       exit 0
    else
-      if [ -z "$if_game_group" ]; then
-         echo "proxy-groups:" >$GROUP_FILE
-      else
-         rm -rf $GROUP_FILE
-      fi
+      # $if_game_group is non-empty here (outer guard), so the header
+      # branch never ran; always start from a clean group file.
+      rm -rf "$GROUP_FILE"
       config_load "openclash"
       config_foreach yml_groups_set "groups"
       sed -i "s/#delete_//g" "$CONFIG_FILE" 2>/dev/null

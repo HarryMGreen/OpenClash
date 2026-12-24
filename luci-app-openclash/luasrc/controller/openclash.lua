@@ -385,7 +385,7 @@ end
 function action_toolbar_show_sys()
 	local pid = luci.sys.exec("pidof clash |head -1 |tr -d '\n' 2>/dev/null")
 	local mem, cpu
-	if pid and pid ~= "" then
+	if pid and pid:match("^%d+$") then
 		mem = tonumber(luci.sys.exec(string.format("cat /proc/%s/status 2>/dev/null |grep -w VmRSS |awk '{print $2}'", pid)))
 		cpu = luci.sys.exec(string.format("top -b -n1 |grep -E '%s' 2>/dev/null |grep -v grep |awk '{for (i=1;i<=NF;i++) {if ($i ~ /clash/) break; else cpu=i}}; {print $cpu}' 2>/dev/null", pid))
 		if mem and cpu then
@@ -408,7 +408,7 @@ end
 function action_toolbar_show()
 	local pid = luci.sys.exec("pidof clash |head -1 |tr -d '\n' 2>/dev/null")
 	local traffic, connections, connection, up, down, up_total, down_total, mem, cpu
-	if pid and pid ~= "" then
+	if pid and pid:match("^%d+$") then
 		local daip = daip()
 		local dase = dase() or ""
 		local cn_port = cn_port()
@@ -617,9 +617,10 @@ function action_del_start_log()
 end
 
 function action_diag_connection()
+	if not check_csrf() then return end
 	local addr = luci.http.formvalue("addr")
 	if addr and (datatype.hostname(addr) or datatype.ipaddr(addr)) then
-		local cmd = string.format("/usr/share/openclash/openclash_debug_getcon.lua %s", addr)
+		local cmd = string.format("/usr/share/openclash/openclash_debug_getcon.lua %s", fs.shq(addr))
 		luci.http.prepare_content("text/plain")
 		local util = io.popen(cmd)
 		if util and util ~= "" then
@@ -637,9 +638,10 @@ function action_diag_connection()
 end
 
 function action_diag_dns()
+	if not check_csrf() then return end
 	local addr = luci.http.formvalue("addr")
 	if addr and datatype.hostname(addr)then
-		local cmd = string.format("/usr/share/openclash/openclash_debug_dns.lua %s", addr)
+		local cmd = string.format("/usr/share/openclash/openclash_debug_dns.lua %s", fs.shq(addr))
 		luci.http.prepare_content("text/plain")
 		local util = io.popen(cmd)
 		if util and util ~= "" then
@@ -658,14 +660,16 @@ end
 
 function action_gen_debug_logs()
 	if not check_csrf() then return end
-	local gen_log = luci.sys.call("/usr/share/openclash/openclash_debug.sh")
-	if not gen_log then return end
+	luci.sys.call("/usr/share/openclash/openclash_debug.sh")
 	local logfile = "/tmp/openclash_debug.log"
 	if not fs.access(logfile) then
 		return
 	end
 	luci.http.prepare_content("text/plain; charset=utf-8")
 	local file=io.open(logfile, "r+")
+	if not file then
+		return
+	end
 	file:seek("set")
 	local info = ""
 	for line in file:lines() do
