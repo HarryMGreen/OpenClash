@@ -6,22 +6,22 @@
 LOGTIME=$(echo $(date "+%Y-%m-%d %H:%M:%S"))
 LOG_FILE="/tmp/openclash.log"
 urltest_address_mod=$(uci -q get openclash.config.urltest_address_mod || echo 0)
-CONFIG_NAME="$5"
 
 yml_other_set()
 {
    config_load "openclash"
    local fake_ip="$(echo "${12}" |awk -F '/' '{print $1}')"
-   OC_YAML_PATH="$3" ruby -ryaml -E UTF-8 -e "
+   OC_YAML_PATH="$3" OC_FAKE_IP="$fake_ip" OC_URLTEST_ADDRESS_MOD="$urltest_address_mod" OC_LOGTIME="$LOGTIME" OC_ARG1="$1" OC_ARG2="$2" OC_ARG3="$3" OC_ARG4="$4" OC_ARG5="$5" OC_ARG6="$6" OC_ARG7="$7" OC_ARG8="$8" OC_ARG9="$9" OC_ARG10="${10}" OC_ARG11="${11}" OC_ARG12="${12}" ruby -ryaml -E UTF-8 -e "
+   Value = nil
    begin
       Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH']));
    rescue Exception => e
-      puts '${LOGTIME} Error: Load File Failed,【' + e.message + '】';
+      puts ENV['OC_LOGTIME'] + ' Error: Load File Failed,【' + e.message + '】';
    end;
 
    begin
    Thread.new{
-      if $4 == 1 then
+      if ENV['OC_ARG4'] == '1' then
          Value['rules']=Value['rules'].to_a.insert(0,
          'DOMAIN-SUFFIX,awesome-hd.me,DIRECT',
          'DOMAIN-SUFFIX,broadcasthe.net,DIRECT',
@@ -100,29 +100,29 @@ yml_other_set()
       end;
    }.join;
    rescue Exception => e
-      puts '${LOGTIME} Error: Set BT/P2P DIRECT Rules Failed,【' + e.message + '】';
+      puts ENV['OC_LOGTIME'] + ' Error: Set BT/P2P DIRECT Rules Failed,【' + e.message + '】';
    end;
    
    begin
    Thread.new{
-      if $6 == 0 and ${10} != 2 then
+      if ENV['OC_ARG6'] == '0' and ENV['OC_ARG10'] != '2' then
          if Value.has_key?('rules') and not Value['rules'].to_a.empty? then
-            if Value['rules'].to_a.grep(/(?=.*SRC-IP-CIDR,'${fake_ip}')/).empty? then
-               Value['rules']=Value['rules'].to_a.insert(0,'SRC-IP-CIDR,${12},DIRECT');
+            if Value['rules'].to_a.grep(/SRC-IP-CIDR,#{Regexp.escape(ENV['OC_FAKE_IP'])}/).empty? then
+               Value['rules']=Value['rules'].to_a.insert(0,'SRC-IP-CIDR,' + ENV['OC_ARG12'] + ',DIRECT');
             end
-            if Value['rules'].to_a.grep(/(?=.*SRC-IP-CIDR,'$7')/).empty? and not '$7'.empty? then
-               Value['rules']=Value['rules'].to_a.insert(0,'SRC-IP-CIDR,$7/32,DIRECT');
+            if Value['rules'].to_a.grep(/SRC-IP-CIDR,#{Regexp.escape(ENV['OC_ARG7'])}/).empty? and not ENV['OC_ARG7'].empty? then
+               Value['rules']=Value['rules'].to_a.insert(0,'SRC-IP-CIDR,' + ENV['OC_ARG7'] + '/32,DIRECT');
             end;
          else
-            Value['rules']=%w('SRC-IP-CIDR,${12},DIRECT','SRC-IP-CIDR,$7/32,DIRECT');
+            Value['rules'] = ['SRC-IP-CIDR,' + ENV['OC_ARG12'] + ',DIRECT', 'SRC-IP-CIDR,' + ENV['OC_ARG7'] + '/32,DIRECT'];
          end;
       elsif Value.has_key?('rules') and not Value['rules'].to_a.empty? then
-         Value['rules'].delete('SRC-IP-CIDR,${12},DIRECT');
-         Value['rules'].delete('SRC-IP-CIDR,$7/32,DIRECT');
+         Value['rules'].delete('SRC-IP-CIDR,' + ENV['OC_ARG12'] + ',DIRECT');
+         Value['rules'].delete('SRC-IP-CIDR,' + ENV['OC_ARG7'] + '/32,DIRECT');
       end;
    }.join;
    rescue Exception => e
-      puts '${LOGTIME} Error: Set Router Self Proxy Rule Failed,【' + e.message + '】';
+      puts ENV['OC_LOGTIME'] + ' Error: Set Router Self Proxy Rule Failed,【' + e.message + '】';
    end
 
    begin
@@ -149,14 +149,14 @@ yml_other_set()
       end;
    }.join;
    rescue Exception => e
-      puts '${LOGTIME} Error: Game Proxy Merge Failed,【' + e.message + '】';
+      puts ENV['OC_LOGTIME'] + ' Error: Game Proxy Merge Failed,【' + e.message + '】';
    end;
 
    begin
    Thread.new{
-   if $2 == 1 then
+   if ENV['OC_ARG2'] == '1' then
    #script
-      if ${10} != 1 then
+      if ENV['OC_ARG10'] != '1' then
          for i in ['/etc/openclash/custom/openclash_custom_rules.list','/etc/openclash/custom/openclash_custom_rules_2.list'] do
             if File::exist?(i) then
                Value_1 = YAML.safe_load(File.read(i));
@@ -219,9 +219,9 @@ yml_other_set()
                end;
                if defined? Value_2 then
                   Value_2.each{|x|
-                     if ${10} != 1 then
+                     if ENV['OC_ARG10'] != '1' then
                         if x =~ /(^GEOSITE,|^AND,|^OR,|^NOT,|^IP-SUFFIX,|^SRC-IP-SUFFIX,|^IN-TYPE,|^SUB-RULE,|PORT,[0-9]+\/+|PORT,[0-9]+-+)/ or x.split(',')[-1] == 'tcp' or x.split(',')[-1] == 'udp' then
-                           puts '${LOGTIME} Warning: Skip the Custom Rule that Core not Support【' + x + '】'
+                           puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【' + x + '】'
                            next
                         end;
                      end;
@@ -253,9 +253,9 @@ yml_other_set()
                      Value_4 = Value_4.reverse!;
                   end;
                   Value_4.each{|x|
-                     if ${10} != 1 then
+                     if ENV['OC_ARG10'] != '1' then
                         if x =~ /(^GEOSITE,|^AND,|^OR,|^NOT,|^IP-SUFFIX,|^SRC-IP-SUFFIX,|^IN-TYPE,|^SUB-RULE,|PORT,[0-9]+\/+|PORT,[0-9]+-+)/ or x.split(',')[-1] == 'tcp' or x.split(',')[-1] == 'udp' then
-                           puts '${LOGTIME} Warning: Skip the Custom Rule that Core not Support【' + x + '】'
+                           puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【' + x + '】'
                            next
                         end;
                      end;
@@ -272,9 +272,9 @@ yml_other_set()
                if Value_1.class.to_s == 'Hash' then
                  if not Value_1['rules'].to_a.empty? and Value_1['rules'].class.to_s == 'Array' then
                      Value_1.each{|x|
-                     if ${10} != 1 then
+                     if ENV['OC_ARG10'] != '1' then
                         if x =~ /(^GEOSITE,|^AND,|^OR,|^NOT,|^IP-SUFFIX,|^SRC-IP-SUFFIX,|^IN-TYPE,|^SUB-RULE,|PORT,[0-9]+\/+|PORT,[0-9]+-+)/ or x.split(',')[-1] == 'tcp' or x.split(',')[-1] == 'udp' then
-                           puts '${LOGTIME} Warning: Skip the Custom Rule that Core not Support【' + x + '】'
+                           puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【' + x + '】'
                            Value_1.delete(x);
                         end;
                      end;
@@ -284,9 +284,9 @@ yml_other_set()
                  end;
                elsif Value_1.class.to_s == 'Array' then
                   Value_1.each{|x|
-                     if ${10} != 1 then
+                     if ENV['OC_ARG10'] != '1' then
                         if x =~ /(^GEOSITE,|^AND,|^OR,|^NOT,|^IP-SUFFIX,|^SRC-IP-SUFFIX,|^IN-TYPE,|^SUB-RULE,|PORT,[0-9]+\/+|PORT,[0-9]+-+)/ or x.split(',')[-1] == 'tcp' or x.split(',')[-1] == 'udp' then
-                           puts '${LOGTIME} Warning: Skip the Custom Rule that Core not Support【' + x + '】'
+                           puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【' + x + '】'
                            Value_1.delete(x);
                         end;
                      end;
@@ -303,9 +303,9 @@ yml_other_set()
                   if Value_2.class.to_s == 'Hash' then
                      if not Value_2['rules'].to_a.empty? and Value_2['rules'].class.to_s == 'Array' then
                         Value_2.each{|x|
-                           if ${10} != 1 then
+                           if ENV['OC_ARG10'] != '1' then
                               if x =~ /(^GEOSITE,|^AND,|^OR,|^NOT,|^IP-SUFFIX,|^SRC-IP-SUFFIX,|^IN-TYPE,|^SUB-RULE,|PORT,[0-9]+\/+|PORT,[0-9]+-+)/ or x.split(',')[-1] == 'tcp' or x.split(',')[-1] == 'udp' then
-                                 puts '${LOGTIME} Warning: Skip the Custom Rule that Core not Support【' + x + '】'
+                                 puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【' + x + '】'
                                  Value_2.delete(x);
                               end;
                            end;
@@ -315,9 +315,9 @@ yml_other_set()
                      end;
                   elsif Value_2.class.to_s == 'Array' then
                      Value_2.each{|x|
-                        if ${10} != 1 then
+                        if ENV['OC_ARG10'] != '1' then
                            if x =~ /(^GEOSITE,|^AND,|^OR,|^NOT,|^IP-SUFFIX,|^SRC-IP-SUFFIX,|^IN-TYPE,|^SUB-RULE,|PORT,[0-9]+\/+|PORT,[0-9]+-+)/ or x.split(',')[-1] == 'tcp' or x.split(',')[-1] == 'udp' then
-                              puts '${LOGTIME} Warning: Skip the Custom Rule that Core not Support【' + x + '】'
+                              puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【' + x + '】'
                               Value_2.delete(x);
                            end;
                         end;
@@ -345,9 +345,9 @@ yml_other_set()
                         Value_3 = Value_3.reverse!;
                      end
                      Value_3.each{|x|
-                        if ${10} != 1 then
+                        if ENV['OC_ARG10'] != '1' then
                            if x =~ /(^GEOSITE,|^AND,|^OR,|^NOT,|^IP-SUFFIX,|^SRC-IP-SUFFIX,|^IN-TYPE,|^SUB-RULE,|PORT,[0-9]+\/+|PORT,[0-9]+-+)/ or x.split(',')[-1] == 'tcp' or x.split(',')[-1] == 'udp' then
-                              puts '${LOGTIME} Warning: Skip the Custom Rule that Core not Support【' + x + '】'
+                              puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【' + x + '】'
                               next
                            end;
                         end;
@@ -366,10 +366,10 @@ yml_other_set()
             if Value_1 != false then
                if Value_1.class.to_s == 'Hash' then
                   if not Value_1['sub-rules'].to_a.empty? and Value_1['sub-rules'].class.to_s == 'Hash' then
-                     if ${10} == 1 then
+                     if ENV['OC_ARG10'] == '1' then
                         Value['sub-rules'] = Value['sub-rules'].merge!(Value_1['sub-rules']);
                      else
-                        puts '${LOGTIME} Warning: Skip the Custom Rule that Core not Support【sub-rules】'
+                        puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【sub-rules】'
                      end;
                   end;
                end;
@@ -380,10 +380,10 @@ yml_other_set()
             if Value_2 != false then
                if Value_2.class.to_s == 'Hash' then
                   if not Value_2['sub-rules'].to_a.empty? and Value_2['sub-rules'].class.to_s == 'Hash' then
-                     if ${10} == 1 then
+                     if ENV['OC_ARG10'] == '1' then
                         Value['sub-rules'] = Value['sub-rules'].merge!(Value_2['sub-rules']);
                      else
-                        puts '${LOGTIME} Warning: Skip the Custom Rule that Core not Support【sub-rules】'
+                        puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【sub-rules】'
                      end;
                   end;
                end;
@@ -395,10 +395,10 @@ yml_other_set()
             if Value_1 != false then
                if Value_1.class.to_s == 'Hash' then
                   if not Value_1['sub-rules'].to_a.empty? and Value_1['sub-rules'].class.to_s == 'Hash' then
-                     if ${10} == 1 then
+                     if ENV['OC_ARG10'] == '1' then
                         Value['sub-rules'] = Value_1['sub-rules'];
                      else
-                        puts '${LOGTIME} Warning: Skip the Custom Rule that Core not Support【sub-rules】'
+                        puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【sub-rules】'
                      end;
                   end;
                end;
@@ -409,10 +409,10 @@ yml_other_set()
             if Value_2 != false then
                if Value_2.class.to_s == 'Hash' then
                   if not Value_2['sub-rules'].to_a.empty? and Value_2['sub-rules'].class.to_s == 'Hash' then
-                     if ${10} == 1 then 
+                     if ENV['OC_ARG10'] == '1' then 
                         Value['sub-rules'] = Value_2['sub-rules'];
                      else
-                        puts '${LOGTIME} Warning: Skip the Custom Rule that Core not Support【sub-rules】'
+                        puts ENV['OC_LOGTIME'] + ' Warning: Skip the Custom Rule that Core not Support【sub-rules】'
                      end;
                   end;
                end;
@@ -422,48 +422,48 @@ yml_other_set()
    end;
    }.join;
    rescue Exception => e
-      puts '${LOGTIME} Error: Set Custom Rules Failed,【' + e.message + '】';
+      puts ENV['OC_LOGTIME'] + ' Error: Set Custom Rules Failed,【' + e.message + '】';
    end;
 
    #loop prevent
    begin
    Thread.new{
       if Value.has_key?('rules') and not Value['rules'].to_a.empty? then
-         if Value['rules'].to_a.grep(/(?=.*'${fake_ip}')(?=.*REJECT)/).empty? then
-            Value['rules']=Value['rules'].to_a.insert(0,'IP-CIDR,${12},REJECT,no-resolve');
+         if Value['rules'].to_a.grep(/(?=.*#{Regexp.escape(ENV['OC_FAKE_IP'])})(?=.*REJECT)/).empty? then
+            Value['rules']=Value['rules'].to_a.insert(0,'IP-CIDR,' + ENV['OC_ARG12'] + ',REJECT,no-resolve');
          end;
-         if Value['rules'].to_a.grep(/(?=.*DST-PORT,'$8',REJECT)/).empty? then
-            Value['rules']=Value['rules'].to_a.insert(0,'DST-PORT,$8,REJECT');
+         if Value['rules'].to_a.grep(/DST-PORT,#{Regexp.escape(ENV['OC_ARG8'])},REJECT/).empty? then
+            Value['rules']=Value['rules'].to_a.insert(0,'DST-PORT,' + ENV['OC_ARG8'] + ',REJECT');
          end;
-         if Value['rules'].to_a.grep(/(?=.*DST-PORT,'$9',REJECT)/).empty? then
-            Value['rules']=Value['rules'].to_a.insert(0,'DST-PORT,$9,REJECT');
+         if Value['rules'].to_a.grep(/DST-PORT,#{Regexp.escape(ENV['OC_ARG9'])},REJECT/).empty? then
+            Value['rules']=Value['rules'].to_a.insert(0,'DST-PORT,' + ENV['OC_ARG9'] + ',REJECT');
          end;
       else
-         Value['rules']=['IP-CIDR,${12},REJECT,no-resolve','DST-PORT,$8,REJECT','DST-PORT,$9,REJECT'];
+         Value['rules']=['IP-CIDR,' + ENV['OC_ARG12'] + ',REJECT,no-resolve','DST-PORT,' + ENV['OC_ARG8'] + ',REJECT','DST-PORT,' + ENV['OC_ARG9'] + ',REJECT'];
       end;
    }.join;
    rescue Exception => e
-      puts '${LOGTIME} Error: Set Loop Protect Rules Failed,【' + e.message + '】';
+      puts ENV['OC_LOGTIME'] + ' Error: Set Loop Protect Rules Failed,【' + e.message + '】';
    end;
 
    #修改测速地址
    begin
    Thread.new{
-      if '$urltest_address_mod' != '0' then
+      if ENV['OC_URLTEST_ADDRESS_MOD'] != '0' then
          if Value.key?('proxy-groups') then
             Value['proxy-groups'].each{
             |x|
-            if x['url'] and x['url'] != '$urltest_address_mod' then
-               x['url']='$urltest_address_mod';
+            if x['url'] and x['url'] != ENV['OC_URLTEST_ADDRESS_MOD'] then
+               x['url']=ENV['OC_URLTEST_ADDRESS_MOD'];
             end;
             };
          end;
       end;
    }.join;
    rescue Exception => e
-      puts '${LOGTIME} Error: Edit Speedtest URL Failed,【' + e.message + '】';
+      puts ENV['OC_LOGTIME'] + ' Error: Edit Speedtest URL Failed,【' + e.message + '】';
    ensure
-      File.open('$3','w') {|f| YAML.dump(Value, f)};
+      File.open(ENV['OC_YAML_PATH'],'w') {|f| YAML.dump(Value, f)} if Value
    end" 2>/dev/null >> $LOG_FILE
 }
 
