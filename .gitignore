@@ -1,0 +1,9 @@
+# Build artifacts
+luci-app-openclash/tools/po2lmo/src/po2lmo
+*.lmo
+*.o
+
+# Editor / tooling local state
+.claude/
+*.orig
+*.rej

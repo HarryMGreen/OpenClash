@@ -8,11 +8,11 @@
 	<a target="_blank" href="https://github.com/Dreamacro/clash/releases/tag/v1.13.0">
     <img src="https://img.shields.io/badge/Clash-v1.13.0-blue.svg">
   </a>
-  <a target="_blank" href="https://github.com/vernesong/OpenClash/tree/v0.45.87-beta">
-    <img src="https://img.shields.io/badge/source code-v0.45.87--beta-green.svg">
+  <a target="_blank" href="https://github.com/vernesong/OpenClash/tree/v0.45.88-beta">
+    <img src="https://img.shields.io/badge/source code-v0.45.88--beta-green.svg">
   </a>
-  <a target="_blank" href="https://github.com/vernesong/OpenClash/releases/tag/v0.45.87-beta">
-    <img src="https://img.shields.io/badge/New Release-v0.45.87--beta-orange.svg">
+  <a target="_blank" href="https://github.com/vernesong/OpenClash/releases/tag/v0.45.88-beta">
+    <img src="https://img.shields.io/badge/New Release-v0.45.88--beta-orange.svg">
   </a>
   </p>
   
@@ -74,35 +74,20 @@
 ---
 
 
-从 OpenWrt 的 [SDK](https://archive.openwrt.org/snapshots/trunk/ar71xx/generic/OpenWrt-SDK-ar71xx-generic_gcc-5.3.0_musl-1.1.16.Linux-x86_64.tar.bz2) 编译
+从 OpenWrt 的 [SDK](https://openwrt.org/docs/guide-developer/use-buildsystem) 编译
 ```bash
 # 解压下载好的 SDK
-tar xjf OpenWrt-SDK-ar71xx-generic_gcc-5.3.0_musl-1.1.16.Linux-x86_64.tar.bz2
-cd OpenWrt-SDK-ar71xx-*
+tar xf OpenWrt-SDK-*.tar.xz
+cd OpenWrt-SDK-*
 
-# Clone 项目
-mkdir package/luci-app-openclash
-cd package/luci-app-openclash
-git init
-git remote add -f origin https://github.com/vernesong/OpenClash.git
-git config core.sparsecheckout true
-echo "luci-app-openclash" >> .git/info/sparse-checkout
-git pull --depth 1 origin master
-git branch --set-upstream-to=origin/master master
+# Clone 项目到 feeds 或 package 目录
+git clone https://github.com/vernesong/OpenClash.git package/luci-app-openclash
 
-# 编译 po2lmo (如果有po2lmo可跳过)
-pushd luci-app-openclash/tools/po2lmo
-make && sudo make install
-popd
+# 开始编译（po2lmo 由 OpenWrt 构建系统提供，无需单独编译）
+make package/luci-app-openclash/compile V=99
 
-# 开始编译
-
-# 先回退到SDK主目录
-cd ../..
-make package/luci-app-openclash/luci-app-openclash/compile V=99
-
-# IPK文件位置
-./bin/ar71xx/packages/base/luci-app-openclash_0.39.7-beta_all.ipk
+# IPK/APK 文件位置
+ls ./bin/packages/*/luci-app-openclash_*.ipk ./bin/packages/*/luci-app-openclash_*.apk 2>/dev/null
 ```
 
 ```bash
