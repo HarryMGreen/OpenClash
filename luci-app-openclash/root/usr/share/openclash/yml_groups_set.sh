@@ -9,7 +9,7 @@ OC_LOCK_FILE="/tmp/lock/openclash_groups_set.lock"
 # scripts below (shell/sed metacharacters, newlines, carriage returns)
 oc_name_unsafe() {
    local c
-   for c in '"' "'" '`' '\' '/' '&' '[' ']' '*' '^' '$'; do
+   for c in '"' "'" '`' '\' '/' '&' '[' ']' '*' '^' '$' '.' '+' '#' ','; do
       case "$1" in *"$c"*) return 0 ;; esac
    done
    [ "$(printf '%s' "$1" | tr -dc '\n\r' | wc -c)" -ne 0 ] && return 0
@@ -117,7 +117,7 @@ set_other_groups()
       return
    fi
    set_group=1
-   echo "      - ${1}" >>$GROUP_FILE
+   echo "      - \"${1}\"" >>$GROUP_FILE
 }
 
 #创建策略组
@@ -164,25 +164,25 @@ yml_groups_set()
    fi
    
    #游戏策略组存在时判断节点是否存在
-   if [ -n "$if_game_group" ] && [ -n "$(grep "^$if_game_group$" /tmp/Proxy_Group)" ]; then
+   if [ -n "$if_game_group" ] && [ -n "$(grep -Fx "$if_game_group" /tmp/Proxy_Group)" ]; then
       config_foreach yml_servers_add "servers" "$name" "$type" "check" #加入服务器节点
       return
    fi
    
    LOG_OUT "Start Writing【$CONFIG_NAME - $type - $name】Group To Config File..."
    
-   echo "  - name: $name" >>$GROUP_FILE
-   echo "    type: $type" >>$GROUP_FILE
+   echo "  - name: \"$name\"" >>$GROUP_FILE
+   echo "    type: \"$type\"" >>$GROUP_FILE
    if [ "$type" = "load-balance" ]; then
       [ -n "$strategy" ] && {
-           echo "    strategy: $strategy" >>$GROUP_FILE
+           echo "    strategy: \"$strategy\"" >>$GROUP_FILE
       }
    fi
    [ -n "$disable_udp" ] && {
-      echo "    disable-udp: $disable_udp" >>$GROUP_FILE
+      echo "    disable-udp: \"$disable_udp\"" >>$GROUP_FILE
    }
    group_name="$name"
-   echo "    proxies: $group_name" >>$GROUP_FILE
+   echo "    proxies: \"$group_name\"" >>$GROUP_FILE
    
    #名字变化时处理规则部分
    if [ "$name" != "$old_name" ] && [ -n "$old_name" ]; then
@@ -205,7 +205,7 @@ yml_groups_set()
    config_foreach yml_servers_add "servers" "$name" "$type" #加入服务器节点
    
    if [ "$type" = "relay" ] && [ -s "/tmp/relay_server" ]; then
-      cat /tmp/relay_server |sort -k 1 |awk -F '#' '{print $2}' > /tmp/relay_server.list 2>/dev/null
+      cat /tmp/relay_server |sort -k 1,1n |awk -F '#' '{print $2}' > /tmp/relay_server.list 2>/dev/null
       sed -i "/^ \{0,\}proxies: ${group_name}/r/tmp/relay_server.list" "$GROUP_FILE" 2>/dev/null
       rm -rf /tmp/relay_server 2>/dev/null
    fi
@@ -217,7 +217,7 @@ yml_groups_set()
    fi
    
    [ -n "$test_url" ] && {
-        echo "    url: $test_url" >>$GROUP_FILE
+        echo "    url: \"$test_url\"" >>$GROUP_FILE
    }
    [ -n "$test_interval" ] && {
       echo "    interval: \"$test_interval\"" >>$GROUP_FILE

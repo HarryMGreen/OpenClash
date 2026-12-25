@@ -75,7 +75,7 @@ uint32_t lmo_canon_hash(const char *str, int len)
 	char *ptr, prev;
 	int off;
 
-	if (!str || len >= sizeof(res))
+	if (!str || (size_t)len >= sizeof(res))
 		return 0;
 
 	for (prev = ' ', ptr = res, off = 0; off < len; prev = *str, off++, str++)

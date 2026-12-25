@@ -503,7 +503,7 @@ do_run_file()
    
    #Restore history cache
    if [ -f "$HISTORY_PATH" ] && [ -f "$HISTORY_PATH_OLD" ]; then
-      if [ "$(date -r $HISTORY_PATH +%s)" -ge "$(date -r $HISTORY_PATH_OLD +%s)" ]; then
+      if [ "$(date -r "$HISTORY_PATH" +%s)" -ge "$(date -r "$HISTORY_PATH_OLD" +%s)" ]; then
          cmp -s "$CACHE_PATH" "$HISTORY_PATH"
          if [ "$?" -ne "0" ]; then
             if [ "$CACHE_PATH" != "/tmp/etc/openclash/cache.db" ]; then
@@ -1814,8 +1814,23 @@ if [ -n "$FW4" ]; then
                #nft delete rule inet fw4 input $(nft -a list chain inet fw4 input |grep "@localnetwork6" |awk -F '# ' '{print$2}')
                nft insert rule inet fw4 input position 0 iifname "$wan6_int" ip6 saddr != @localnetwork6 counter jump openclash_wan6_input 2>/dev/null
             done
-            nft add rule inet fw4 openclash_wan6_input udp dport {$proxy_port,$tproxy_port,$cn_port,$http_port,$socks_port,$mixed_port,$dns_port} counter reject 2>/dev/null
-            nft add rule inet fw4 openclash_wan6_input tcp dport {$proxy_port,$tproxy_port,$cn_port,$http_port,$socks_port,$mixed_port,$dns_port} counter reject 2>/dev/null
+            oc_wan6_ports=""
+            for oc_p in "$proxy_port" "$tproxy_port" "$cn_port" "$http_port" "$socks_port" "$mixed_port" "$dns_port"; do
+               case "$oc_p" in
+                  ''|*[!0-9]*) LOG_OUT "Warning: Invalid port value skipped in WAN reject rule" ;;
+                  *) if [ "$oc_p" -ge 1 ] && [ "$oc_p" -le 65535 ]; then
+                        oc_wan6_ports="$oc_wan6_ports${oc_wan6_ports:+,}$oc_p"
+                     else
+                        LOG_OUT "Warning: Port out of range skipped in WAN reject rule"
+                     fi ;;
+               esac
+            done
+            if [ -n "$oc_wan6_ports" ]; then
+               nft add rule inet fw4 openclash_wan6_input udp dport {$oc_wan6_ports} counter reject 2>/dev/null
+               nft add rule inet fw4 openclash_wan6_input tcp dport {$oc_wan6_ports} counter reject 2>/dev/null
+            else
+               LOG_OUT "Warning: No valid ports configured, WAN reject rule skipped"
+            fi
          fi
       fi
    fi 2>/dev/null
@@ -1997,8 +2012,23 @@ else
          for wan_int in $wan_ints; do
             iptables -t filter -I INPUT -i "$wan_int" -m set ! --match-set localnetwork src -j openclash_wan_input
          done
-         iptables -t filter -A openclash_wan_input -p udp -m multiport --dport "$proxy_port,$tproxy_port,$cn_port,$http_port,$socks_port,$mixed_port,$dns_port" -j REJECT >/dev/null 2>&1
-         iptables -t filter -A openclash_wan_input -p tcp -m multiport --dport "$proxy_port,$tproxy_port,$cn_port,$http_port,$socks_port,$mixed_port,$dns_port" -j REJECT >/dev/null 2>&1
+         oc_wan_ports=""
+         for oc_p in "$proxy_port" "$tproxy_port" "$cn_port" "$http_port" "$socks_port" "$mixed_port" "$dns_port"; do
+            case "$oc_p" in
+               ''|*[!0-9]*) LOG_OUT "Warning: Invalid port value skipped in WAN reject rule" ;;
+               *) if [ "$oc_p" -ge 1 ] && [ "$oc_p" -le 65535 ]; then
+                     oc_wan_ports="$oc_wan_ports${oc_wan_ports:+,}$oc_p"
+                  else
+                     LOG_OUT "Warning: Port out of range skipped in WAN reject rule"
+                  fi ;;
+            esac
+         done
+         if [ -n "$oc_wan_ports" ]; then
+            iptables -t filter -A openclash_wan_input -p udp -m multiport --dport "$oc_wan_ports" -j REJECT >/dev/null 2>&1
+            iptables -t filter -A openclash_wan_input -p tcp -m multiport --dport "$oc_wan_ports" -j REJECT >/dev/null 2>&1
+         else
+            LOG_OUT "Warning: No valid ports configured, WAN reject rule skipped"
+         fi
       fi
    fi
 
@@ -2497,8 +2527,23 @@ else
             for wan6_int in $wan6_ints; do
                ip6tables -t filter -I INPUT -i "$wan6_int" -m set ! --match-set localnetwork6 src -j openclash_wan_input
             done
-            ip6tables -t filter -A openclash_wan_input -p udp -m multiport --dport "$proxy_port,$tproxy_port,$cn_port,$http_port,$socks_port,$mixed_port,$dns_port" -j REJECT >/dev/null 2>&1
-            ip6tables -t filter -A openclash_wan_input -p tcp -m multiport --dport "$proxy_port,$tproxy_port,$cn_port,$http_port,$socks_port,$mixed_port,$dns_port" -j REJECT >/dev/null 2>&1
+            oc_wan6_ports=""
+            for oc_p in "$proxy_port" "$tproxy_port" "$cn_port" "$http_port" "$socks_port" "$mixed_port" "$dns_port"; do
+               case "$oc_p" in
+                  ''|*[!0-9]*) LOG_OUT "Warning: Invalid port value skipped in WAN reject rule" ;;
+                  *) if [ "$oc_p" -ge 1 ] && [ "$oc_p" -le 65535 ]; then
+                        oc_wan6_ports="$oc_wan6_ports${oc_wan6_ports:+,}$oc_p"
+                     else
+                        LOG_OUT "Warning: Port out of range skipped in WAN reject rule"
+                     fi ;;
+               esac
+            done
+            if [ -n "$oc_wan6_ports" ]; then
+               ip6tables -t filter -A openclash_wan_input -p udp -m multiport --dport "$oc_wan6_ports" -j REJECT >/dev/null 2>&1
+               ip6tables -t filter -A openclash_wan_input -p tcp -m multiport --dport "$oc_wan6_ports" -j REJECT >/dev/null 2>&1
+            else
+               LOG_OUT "Warning: No valid ports configured, WAN reject rule skipped"
+            fi
          fi
       fi
    fi 2>/dev/null

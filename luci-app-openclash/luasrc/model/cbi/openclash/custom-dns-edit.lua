@@ -71,13 +71,13 @@ o.rempty = false
 ---- Node Domain Resolve
 o = s:option(Flag, "node_resolve", translate("Node Domain Resolve"), translate("Use For Node Domain Resolve")..translate("(Only Meta Core)"))
 o.rmempty     = false
-o.default     = o.disbled
+o.default     = o.disabled
 
 ---- Force HTTP/3
 o = s:option(Flag, "http3", translate("Force HTTP/3"), translate("Force HTTP/3 to connect")..translate("(Only Meta Core)"))
 o:depends("type", "https")
 o.rmempty     = false
-o.default     = o.disbled
+o.default     = o.disabled
 
 ---- Proxy group
 o = s:option(Value, "specific_group", translate("Specific Group"))

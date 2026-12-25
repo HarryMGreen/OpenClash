@@ -277,18 +277,23 @@ custom_mainonly_filter.rows = 20
 custom_mainonly_filter.wrap = "off"
 custom_mainonly_filter:depends("custom_mainonly_filter", "1")
 
-function custom_mainonly_filter.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_custom_mainonly_filter.yaml") or ""
-end
-function custom_mainonly_filter.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_custom_mainonly_filter.yaml")
-	  if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_custom_mainonly_filter.yaml", value)
+-- Shared cfgvalue/write for file-backed TextValue options: read the
+-- file on display, write back (CRLF-normalized) only when changed.
+local function file_tvalue(obj, path)
+	obj.cfgvalue = function(self, section)
+		return NXFS.readfile(path) or ""
+	end
+	obj.write = function(self, section, value)
+		if value then
+			value = value:gsub("\r\n?", "\n")
+			if value ~= NXFS.readfile(path) then
+				NXFS.writefile(path, value)
+			end
 		end
 	end
 end
+
+file_tvalue(custom_mainonly_filter, "/etc/openclash/custom/openclash_custom_mainonly_filter.yaml")
 
 o = s:taboption("dns", Flag, "custom_fallback_filter", translate("Custom Fallback-Filter"))
 o.description = translate("Take Effect If Fallback DNS Setted, Prevent DNS Pollution")
@@ -300,18 +305,7 @@ custom_fallback_filter.rows = 20
 custom_fallback_filter.wrap = "off"
 custom_fallback_filter:depends("custom_fallback_filter", "1")
 
-function custom_fallback_filter.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_custom_fallback_filter.yaml") or ""
-end
-function custom_fallback_filter.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_custom_fallback_filter.yaml")
-	  if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_custom_fallback_filter.yaml", value)
-		end
-	end
-end
+file_tvalue(custom_fallback_filter, "/etc/openclash/custom/openclash_custom_fallback_filter.yaml")
 
 o = s:taboption("dns", Flag, "dns_advanced_setting", translate("Advanced Setting"))
 o.description = translate("DNS Advanced Settings")..font_red..bold_on..translate("(Please Don't Modify it at Will)")..bold_off..font_off
@@ -326,18 +320,7 @@ custom_fake_black.rows = 20
 custom_fake_black.wrap = "off"
 custom_fake_black:depends("dns_advanced_setting", "1")
 
-function custom_fake_black.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_custom_fake_filter.list") or ""
-end
-function custom_fake_black.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_custom_fake_filter.list")
-	  if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_custom_fake_filter.list", value)
-		end
-	end
-end
+file_tvalue(custom_fake_black, "/etc/openclash/custom/openclash_custom_fake_filter.list")
 end
 
 o = s:taboption("dns", Value, "custom_domain_dns_server", translate("Specify DNS Server"))
@@ -353,18 +336,7 @@ custom_domain_dns.rows = 20
 custom_domain_dns.wrap = "off"
 custom_domain_dns:depends({dns_advanced_setting = "1", enable_redirect_dns = "1"})
 
-function custom_domain_dns.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_custom_domain_dns.list") or ""
-end
-function custom_domain_dns.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_custom_domain_dns.list")
-	  if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_custom_domain_dns.list", value)
-		end
-	end
-end
+file_tvalue(custom_domain_dns, "/etc/openclash/custom/openclash_custom_domain_dns.list")
 
 custom_domain_dns_policy = s:taboption("dns", Value, "custom_domain_dns_core")
 custom_domain_dns_policy.template = "cbi/tvalue"
@@ -373,18 +345,7 @@ custom_domain_dns_policy.rows = 20
 custom_domain_dns_policy.wrap = "off"
 custom_domain_dns_policy:depends("dns_advanced_setting", "1")
 
-function custom_domain_dns_policy.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_custom_domain_dns_policy.list") or ""
-end
-function custom_domain_dns_policy.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_custom_domain_dns_policy.list")
-	  if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_custom_domain_dns_policy.list", value)
-		end
-	end
-end
+file_tvalue(custom_domain_dns_policy, "/etc/openclash/custom/openclash_custom_domain_dns_policy.list")
 
 ---- Access Control
 o = s:taboption("lan_ac", ListValue, "lan_ac_mode", translate("LAN Access Control Mode"))
@@ -459,18 +420,7 @@ o.description = translate("The Traffic of The Destination For The Specified Addr
 o.rows = 20
 o.wrap = "off"
 
-function o.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_custom_localnetwork_ipv4.list") or ""
-end
-function o.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_custom_localnetwork_ipv4.list")
-	  if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_custom_localnetwork_ipv4.list", value)
-		end
-	end
-end
+file_tvalue(o, "/etc/openclash/custom/openclash_custom_localnetwork_ipv4.list")
 
 o = s:taboption("lan_ac", Value, "chnroute_pass", translate("Chnroute Bypassed List"))
 o.template = "cbi/tvalue"
@@ -479,18 +429,7 @@ o.rows = 20
 o.wrap = "off"
 o:depends("enable_redirect_dns", "1")
 
-function o.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_custom_chnroute_pass.list") or ""
-end
-function o.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_custom_chnroute_pass.list")
-	  if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_custom_chnroute_pass.list", value)
-		end
-	end
-end
+file_tvalue(o, "/etc/openclash/custom/openclash_custom_chnroute_pass.list")
 
 ---- Rules Settings
 
@@ -509,18 +448,7 @@ custom_rules.description = translate("Custom Priority Rules Here, For More Go:")
 custom_rules.rows = 20
 custom_rules.wrap = "off"
 
-function custom_rules.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_custom_rules.list") or ""
-end
-function custom_rules.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_custom_rules.list")
-	  if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_custom_rules.list", value)
-		end
-	end
-end
+file_tvalue(custom_rules, "/etc/openclash/custom/openclash_custom_rules.list")
 
 custom_rules_2 = s:taboption("rules", Value, "custom_rules_2")
 custom_rules_2:depends("enable_custom_clash_rules", 1)
@@ -529,18 +457,7 @@ custom_rules_2.description = translate("Custom Extended Rules Here, For More Go:
 custom_rules_2.rows = 20
 custom_rules_2.wrap = "off"
 
-function custom_rules_2.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_custom_rules_2.list") or ""
-end
-function custom_rules_2.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_custom_rules_2.list")
-	  if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_custom_rules_2.list", value)
-		end
-	end
-end
+file_tvalue(custom_rules_2, "/etc/openclash/custom/openclash_custom_rules_2.list")
 
 --Stream Enhance
 se_dns_ip = s:taboption("stream_enhance", DynamicList, "lan_block_google_dns_ips", font_red..bold_on..translate("LAN Block Google DNS IP List")..bold_off..font_off)
@@ -649,18 +566,7 @@ o.rows = 20
 o.wrap = "off"
 o:depends("ipv6_enable", "1")
 
-function o.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_custom_localnetwork_ipv6.list") or ""
-end
-function o.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_custom_localnetwork_ipv6.list")
-	  if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_custom_localnetwork_ipv6.list", value)
-		end
-	end
-end
+file_tvalue(o, "/etc/openclash/custom/openclash_custom_localnetwork_ipv6.list")
 
 o = s:taboption("ipv6", Value, "chnroute6_pass", translate("Chnroute6 Bypassed List"))
 o.template = "cbi/tvalue"
@@ -669,18 +575,7 @@ o.rows = 20
 o.wrap = "off"
 o:depends({ipv6_enable = "1", enable_redirect_dns = "1"})
 
-function o.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_custom_chnroute6_pass.list") or ""
-end
-function o.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_custom_chnroute6_pass.list")
-		if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_custom_chnroute6_pass.list", value)
-		end
-	end
-end
+file_tvalue(o, "/etc/openclash/custom/openclash_custom_chnroute6_pass.list")
 
 ---- developer
 o = s:taboption("developer", Value, "firewall_custom")
@@ -689,18 +584,7 @@ o.description = translate("Custom Firewall Rules, Support IPv4 and IPv6, All Rul
 o.rows = 30
 o.wrap = "off"
 
-function o.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_custom_firewall_rules.sh") or ""
-end
-function o.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_custom_firewall_rules.sh")
-		if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_custom_firewall_rules.sh", value)
-		end
-	end
-end
+file_tvalue(o, "/etc/openclash/custom/openclash_custom_firewall_rules.sh")
 
 o = s:taboption("developer", Value, "ymchange_custom")
 o.template = "cbi/tvalue"
@@ -708,18 +592,7 @@ o.description = translate("Custom Config Override Script, Any Changes Will Be Re
 o.rows = 30
 o.wrap = "off"
 
-function o.cfgvalue(self, section)
-	return NXFS.readfile("/usr/share/openclash/yml_change.sh") or ""
-end
-function o.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/usr/share/openclash/yml_change.sh")
-		if value ~= old_value then
-			NXFS.writefile("/usr/share/openclash/yml_change.sh", value)
-		end
-	end
-end
+file_tvalue(o, "/usr/share/openclash/yml_change.sh")
 
 o = s:taboption("developer", Button, translate("Restore Override Script"))
 o.title = translate("Restore Override Script")
@@ -823,18 +696,7 @@ custom_hosts.description = translate("Custom Hosts Here, For More Go:").." ".."<
 custom_hosts.rows = 20
 custom_hosts.wrap = "off"
 
-function custom_hosts.cfgvalue(self, section)
-	return NXFS.readfile("/etc/openclash/custom/openclash_custom_hosts.list") or ""
-end
-function custom_hosts.write(self, section, value)
-	if value then
-		value = value:gsub("\r\n?", "\n")
-		local old_value = NXFS.readfile("/etc/openclash/custom/openclash_custom_hosts.list")
-	  if value ~= old_value then
-			NXFS.writefile("/etc/openclash/custom/openclash_custom_hosts.list", value)
-		end
-	end
-end
+file_tvalue(custom_hosts, "/etc/openclash/custom/openclash_custom_hosts.list")
 
 local t = {
     {Commit, Apply}

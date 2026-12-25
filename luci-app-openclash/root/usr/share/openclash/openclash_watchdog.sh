@@ -50,8 +50,8 @@ CRASH_NUM=0
 FW4=$(command -v fw4)
 
 check_dnsmasq() {
-   if [ -z "$(echo "$en_mode" |grep "redir-host")" ] && [ "$china_ip_route" -eq 1 ] && [ "$enable_redirect_dns" = "1" ]; then
-      if [ "$(nslookup www.baidu.com 127.0.0.1:12353 >/dev/null 2>&1 || echo $?)" != "1" ]; then
+   if [ -z "$(echo "$en_mode" |grep "redir-host")" ] && [ "${china_ip_route:-0}" -eq 1 ] && [ "$enable_redirect_dns" = "1" ]; then
+      if [ "$(nslookup www.baidu.com 127.0.0.1:12353 >/dev/null 2>&1 || echo $?)" = "0" ]; then
          DNSPORT=$(uci -q get dhcp.@dnsmasq[0].port)
          if [ -z "$DNSPORT" ]; then
             DNSPORT=$(netstat -nlp |grep -E '127.0.0.1:.*dnsmasq' |awk -F '127.0.0.1:' '{print $2}' |awk '{print $1}' |head -1)
@@ -68,7 +68,7 @@ check_dnsmasq() {
                position=$(nft list chain inet fw4 dstnat |grep "OpenClash" |grep "DNS" |awk -F '# handle ' '{print$2}' |sort -rn |head -1)
                nft add rule inet fw4 dstnat position "$position" tcp dport 53 redirect to "$DNSPORT" comment \"OpenClash DNS Hijack\" 2>/dev/null
                nft add rule inet fw4 dstnat position "$position" udp dport 53 redirect to "$DNSPORT" comment \"OpenClash DNS Hijack\" 2>/dev/null
-               if [ "$ipv6_enable" -eq 1 ]; then
+               if [ "${ipv6_enable:-0}" -eq 1 ]; then
                   nft add rule inet fw4 dstnat position "$position" meta nfproto {ipv6} tcp dport 53 counter redirect to "$DNSPORT" comment \"OpenClash DNS Hijack\" 2>/dev/null
                   nft add rule inet fw4 dstnat position "$position" meta nfproto {ipv6} udp dport 53 counter redirect to "$DNSPORT" comment \"OpenClash DNS Hijack\" 2>/dev/null
                fi
@@ -88,7 +88,7 @@ check_dnsmasq() {
                [ "$position" -ne 0 ] && let position++
                iptables -t nat -I PREROUTING "$position" -p udp --dport 53 -j REDIRECT --to-ports "$DNSPORT" -m comment --comment "OpenClash DNS Hijack" 2>/dev/null
                iptables -t nat -I PREROUTING "$position" -p tcp --dport 53 -j REDIRECT --to-ports "$DNSPORT" -m comment --comment "OpenClash DNS Hijack" 2>/dev/null
-               if [ "$ipv6_enable" -eq 1 ]; then
+               if [ "${ipv6_enable:-0}" -eq 1 ]; then
                   position=$(ip6tables -nvL PREROUTING -t nat |sed 1,2d |grep "OpenClash" |sed -n "/DNS/=" 2>/dev/null |sort -rn |head -1)
                   [ "$position" -ne 0 ] && let position++
                   ip6tables -t nat -I PREROUTING "$position" -p udp --dport 53 -j REDIRECT --to-ports "$DNSPORT" -m comment --comment "OpenClash DNS Hijack" 2>/dev/null
@@ -109,7 +109,7 @@ do
    
    enable=$(uci -q get openclash.config.enable)
 
-if [ "$enable" -eq 1 ]; then
+if [ "${enable:-0}" -eq 1 ]; then
 	clash_pids=$(pidof clash |sed 's/$//g' |wc -w)
 	if [ "$clash_pids" -gt 1 ]; then
          LOG_OUT "Watchdog: Multiple Clash Processes, Kill All..."
@@ -178,9 +178,9 @@ fi
    check_dnsmasq
 
 ## Localnetwork 刷新
-   lan_ip_cidrs=$(ip route | grep "/" | awk '{print $1}' | grep -vE "^$(echo "$fakeip_range"|awk -F '.' '{print $1"."$2}')" 2>/dev/null)
+   lan_ip_cidrs=$(ip route | grep "/" | awk '{print $1}' | grep -vE "^$(echo "$fakeip_range"|awk -F '.' '{print $1"."$2}' | sed 's/\./\\./g')" 2>/dev/null)
    lan_ip6_cidrs=$(ip -6 route | grep "/" | awk '{print $1}' | grep -vE "^unreachable" 2>/dev/null)
-   wan_ip4s=$(ifconfig | grep 'inet addr' | awk '{print $2}' | cut -d: -f2 | grep -vE "(^$(echo "$fakeip_range"|awk -F '.' '{print $1"."$2}')|^192.168|^127.0)" 2>/dev/null)
+   wan_ip4s=$(ifconfig | grep -E 'inet( addr)?:' | awk '{print $2}' | cut -d: -f2 | cut -d/ -f1 | grep -vE "(^$(echo "$fakeip_range"|awk -F '.' '{print $1"."$2}' | sed 's/\./\\./g')|^192.168|^127.0)" 2>/dev/null)
    if [ -n "$FW4" ]; then
       if [ -n "$lan_ip_cidrs" ]; then
          for lan_ip_cidr in $lan_ip_cidrs; do
@@ -194,7 +194,7 @@ fi
          done
       fi
 
-      if [ "$ipv6_enable" -eq 1 ]; then
+      if [ "${ipv6_enable:-0}" -eq 1 ]; then
          if [ -n "$lan_ip6_cidrs" ]; then
             for lan_ip6_cidr in $lan_ip6_cidrs; do
                nft add element inet fw4 localnetwork6 { "$lan_ip6_cidr" } 2>/dev/null
@@ -214,7 +214,7 @@ fi
             ipset add localnetwork "$wan_ip4" 2>/dev/null
          done
       fi
-      if [ "$ipv6_enable" -eq 1 ]; then
+      if [ "${ipv6_enable:-0}" -eq 1 ]; then
          if [ -n "$lan_ip6_cidrs" ]; then
             for lan_ip6_cidr in $lan_ip6_cidrs; do
                ipset add localnetwork6 "$lan_ip6_cidr" 2>/dev/null
@@ -228,12 +228,12 @@ fi
    if [ -f "$upnp_lease_file" ]; then
       #del
       if [ -n "$FW4" ]; then
-         for i in `$(nft list chain inet fw4 openclash_upnp |grep "return")`
+         for i in $(nft list chain inet fw4 openclash_upnp |grep "return")
          do
             upnp_ip=$(echo "$i" |awk -F 'ip saddr \\{ ' '{print $2}' |awk  '{print $1}')
             upnp_dp=$(echo "$i" |awk -F 'udp sport ' '{print $2}' |awk  '{print $1}')
             if [ -n "$upnp_ip" ] && [ -n "$upnp_dp" ]; then
-               if [ -z "$(cat "$upnp_lease_file" |grep "$upnp_ip" |grep "$upnp_dp")" ]; then
+               if [ -z "$(cat "$upnp_lease_file" |grep -F "$upnp_ip" |grep -F "$upnp_dp")" ]; then
                   handles=$(nft list chain inet fw4 openclash_upnp |grep "$i" |awk -F '# handle ' '{print$2}')
                   for handle in $handles; do
                      nft delete rule inet fw4 openclash_upnp handle ${handle}
@@ -242,12 +242,12 @@ fi
             fi
          done >/dev/null 2>&1
       else
-         for i in `$(iptables -t mangle -nL openclash_upnp |grep "RETURN")`
+         for i in $(iptables -t mangle -nL openclash_upnp |grep "RETURN")
          do
             upnp_ip=$(echo "$i" |awk '{print $4}')
             upnp_dp=$(echo "$i" |awk -F 'udp spt:' '{print $2}')
             if [ -n "$upnp_ip" ] && [ -n "$upnp_dp" ]; then
-               if [ -z "$(cat "$upnp_lease_file" |grep "$upnp_ip" |grep "$upnp_dp")" ]; then
+               if [ -z "$(cat "$upnp_lease_file" |grep -F "$upnp_ip" |grep -F "$upnp_dp")" ]; then
                   iptables -t mangle -D openclash_upnp -p udp -s "$upnp_ip" --sport "$upnp_dp" -j RETURN 2>/dev/null
                fi
             fi
@@ -262,11 +262,11 @@ fi
                upnp_dp=$(echo "$line" |awk -F ':' '{print $4}')
                if [ -n "$upnp_ip" ] && [ -n "$upnp_dp" ]; then
                   if [ -n "$FW4" ]; then
-                     if [ -z "$(nft list chain inet fw4 openclash_upnp |grep "$upnp_ip" |grep "$upnp_dp")" ]; then
+                     if [ -z "$(nft list chain inet fw4 openclash_upnp |grep -F "$upnp_ip" |grep -F "$upnp_dp")" ]; then
                         nft add rule inet fw4 openclash_upnp ip saddr { "$upnp_ip" } udp sport "$upnp_dp" counter return 2>/dev/null
                      fi
                   else
-                     if [ -z "$(iptables -t mangle -nL openclash_upnp |grep "$upnp_ip" |grep "$upnp_dp")" ]; then
+                     if [ -z "$(iptables -t mangle -nL openclash_upnp |grep -F "$upnp_ip" |grep -F "$upnp_dp")" ]; then
                         iptables -t mangle -A openclash_upnp -p udp -s "$upnp_ip" --sport "$upnp_dp" -j RETURN 2>/dev/null
                      fi
                   fi
@@ -284,7 +284,7 @@ fi
          uci -q add_list dhcp.@dnsmasq[0].server=127.0.0.1#"$dns_port"
          uci -q delete dhcp.@dnsmasq[0].resolvfile
          uci -q set dhcp.@dnsmasq[0].noresolv=1
-         [ "$disable_masq_cache" -eq 1 ] && {
+         [ "${disable_masq_cache:-0}" -eq 1 ] && {
          	uci -q set dhcp.@dnsmasq[0].cachesize=0
          }
          uci -q commit dhcp

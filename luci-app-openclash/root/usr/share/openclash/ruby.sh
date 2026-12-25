@@ -8,7 +8,7 @@ if [ -z "$1" ] || [ -z "$2" ]; then
 fi
 # Pass the file path via ENV so it is never interpolated into Ruby source
 RUBY_YAML_PARSE="Thread.new{Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH'])); puts Value$2}.join"
-if [ -n "$(echo "$2" |grep '.to_yaml' 2>/dev/null)" ]; then
+if [ -n "$(echo "$2" |grep -F '.to_yaml' 2>/dev/null)" ]; then
    OC_YAML_PATH="$1" ruby -ryaml -E UTF-8 -e "$RUBY_YAML_PARSE" 2>/dev/null |sed '1d' 2>/dev/null
 else
    OC_YAML_PATH="$1" ruby -ryaml -E UTF-8 -e "$RUBY_YAML_PARSE" 2>/dev/null

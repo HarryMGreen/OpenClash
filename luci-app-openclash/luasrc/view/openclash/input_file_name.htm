@@ -15,5 +15,5 @@ function import_file_name(btn, option, file_path) {
 	}
 	//]]>
 </script>
-<input type="button" class="btn cbi-button cbi-button-apply" value="<%:Create File%>" onclick="return import_file_name(this, '<%=self.option%>', '<%=self.value%>')" />
+<input type="button" class="btn cbi-button cbi-button-apply" value="<%:Create File%>" data-option="<%=pcdata(self.option)%>" data-path="<%=pcdata(self.value)%>" onclick="return import_file_name(this, this.getAttribute('data-option'), this.getAttribute('data-path'))" />
 <%+cbi/valuefooter%>

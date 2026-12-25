@@ -42,7 +42,7 @@ static int extract_string(const char *src, char *dest, int len)
 	int esc = 0;
 	int off = -1;
 
-	for( pos = 0; (pos < strlen(src)) && (pos < len); pos++ )
+	for( pos = 0; ((size_t)pos < strlen(src)) && (pos < len); pos++ )
 	{
 		if( (off == -1) && (src[pos] == '"') )
 		{
@@ -130,8 +130,8 @@ int main(int argc, char *argv[])
 	lmo_entry_t *entry = NULL;
 	uint32_t key_id, val_id;
 
-	FILE *in;
-	FILE *out;
+	FILE *in = NULL;
+	FILE *out = NULL;
 
 	if( (argc != 3) || ((in = fopen(argv[1], "r")) == NULL) || ((out = fopen(argv[2], "w")) == NULL) )
 		usage(argv[0]);

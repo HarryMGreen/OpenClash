@@ -247,6 +247,34 @@ function ruby_str(s)
 	return s
 end
 
+--- Extension checks for Clash config files.
+function IsYamlFile(e)
+	e = e or ""
+	local e = string.lower(string.sub(e, -5, -1))
+	return e == ".yaml"
+end
+
+function IsYmlFile(e)
+	e = e or ""
+	local e = string.lower(string.sub(e, -4, -1))
+	return e == ".yml"
+end
+
+--- Validate a config file's YAML syntax via ruby.
+function config_check(CONFIG_FILE)
+	local yaml = isfile(CONFIG_FILE)
+	if yaml then
+		yaml = SYS.exec(string.format('ruby -ryaml -E UTF-8 -e "puts YAML.safe_load(File.read(\'%s\'))" 2>/dev/null', ruby_str(CONFIG_FILE)))
+		if yaml ~= "false\n" and yaml ~= "" then
+			return "Config Normal"
+		else
+			return "Config Abnormal"
+		end
+	else
+		return "File Not Exist"
+	end
+end
+
 --- Run curl with the Authorization header supplied through a root-only temp
 --- config file, so the API secret never appears in process argv (argv is
 --- world-readable via /proc/*/cmdline). `args` is the curl argument string

@@ -311,6 +311,9 @@ function action_switch_run_mode()
 			uci:set("openclash", "config", "en_mode", "redir-host"..mode)
 		elseif operation_mode == "fake-ip" then
 			uci:set("openclash", "config", "en_mode", "fake-ip"..mode)
+		else
+			luci.http.status(500, "Switch Faild")
+			return
 		end
 		uci:commit("openclash")
 		luci.sys.exec("/etc/init.d/openclash restart >/dev/null 2>&1 &")

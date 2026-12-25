@@ -27,50 +27,6 @@ bold_off = [[</strong>]]
 align_mid = [[<p align="center">]]
 align_mid_off = [[</p>]]
 
-function IsYamlFile(e)
-   e=e or""
-   local e=string.lower(string.sub(e,-5,-1))
-   return e == ".yaml"
-end
-function IsYmlFile(e)
-   e=e or""
-   local e=string.lower(string.sub(e,-4,-1))
-   return e == ".yml"
-end
-
-function default_config_set(f)
-	local cf = uci:get("openclash", "config", "config_path")
-	if cf == "/etc/openclash/config/"..f or not cf or cf == "" or not fs.isfile(cf) then
-		if CHIF == "1" and cf == "/etc/openclash/config/"..f then
-			return
-		end
-		local fis = fs.glob("/etc/openclash/config/*")[1]
-		if fis ~= nil then
-			fcf = fs.basename(fis)
-			if fcf then
-				uci:set("openclash", "config", "config_path", "/etc/openclash/config/"..fcf)
-				uci:commit("openclash")
-			end
-		else
-			uci:set("openclash", "config", "config_path", "/etc/openclash/config/config.yaml")
-			uci:commit("openclash")
-		end
-	end
-end
-
-function config_check(CONFIG_FILE)
-	local yaml = fs.isfile(CONFIG_FILE)
-	if yaml then
-		yaml = SYS.exec(string.format('ruby -ryaml -E UTF-8 -e "puts YAML.safe_load(File.read(\'%s\'))" 2>/dev/null',fs.ruby_str(CONFIG_FILE)))
-		if yaml ~= "false\n" and yaml ~= "" then
-			return "Config Normal"
-		else
-			return "Config Abnormal"
-		end
-	else
-	   return "File Not Exist"
-	end
-end
 
 -- Reject tar archives that would escape the extraction directory
 -- (absolute paths, ".." components) or plant links (tar-slip).
@@ -150,12 +106,12 @@ HTTP.setfilehandler(
 			fd = nil
 			if fp == "config" then
 				CHIF = "1"
-				if IsYamlFile(upfile) then
+				if fs.IsYamlFile(upfile) then
 					local yamlbackup="/etc/openclash/backup/" .. upfile
 					local c=fs.copy(dir .. upfile,yamlbackup)
 					default_config_set(upfile)
 				end
-				if IsYmlFile(upfile) then
+				if fs.IsYmlFile(upfile) then
 					local ymlname=string.lower(string.sub(upfile,0,-5))
 					local ymlbackup="/etc/openclash/backup/".. ymlname .. ".yaml"
 					local c=fs.rename(dir .. upfile,"/etc/openclash/config/".. ymlname .. ".yaml")
@@ -231,7 +187,7 @@ else
    e[t].state=translate("Disable")
 end
 e[t].size=fs.filesize(a.size)
-e[t].check=translate(config_check(o))
+e[t].check=translate(fs.config_check(o))
 e[t].remove=0
 end
 end
@@ -252,7 +208,7 @@ btnis=tb:option(Button,"switch",translate("Switch Config"))
 btnis.template="openclash/other_button"
 btnis.render=function(o,t,a)
 if not e[t] then return false end
-if IsYamlFile(e[t].name) or IsYmlFile(e[t].name) then
+if fs.IsYamlFile(e[t].name) or fs.IsYmlFile(e[t].name) then
 a.display=""
 else
 a.display="none"
@@ -281,7 +237,7 @@ btncp=tb:option(Button,"copy",translate("Copy Config"))
 btncp.template="openclash/other_button"
 btncp.render=function(o,t,a)
 if not e[t] then return false end
-if IsYamlFile(e[t].name) or IsYmlFile(e[t].name) then
+if fs.IsYamlFile(e[t].name) or fs.IsYmlFile(e[t].name) then
 a.display=""
 else
 a.display="none"

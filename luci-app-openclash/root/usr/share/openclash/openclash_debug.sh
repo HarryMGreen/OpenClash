@@ -139,8 +139,6 @@ kmod-ipt-nat: $(ts_re "$(opkg status kmod-ipt-nat 2>/dev/null |grep 'Status' |aw
 EOF
 fi
 
-EOF
-
 #core
 cat >> "$DEBUG_LOG" <<-EOF
 
@@ -151,8 +149,8 @@ if pidof clash >/dev/null; then
 cat >> "$DEBUG_LOG" <<-EOF
 运行状态: 运行中
 进程pid: $(pidof clash)
-运行权限: `getpcaps $(pidof clash)`
-运行用户: $(ps |grep "/etc/openclash/clash" |grep -v grep |awk '{print $2}' 2>/dev/null)
+运行权限: `getpcaps "$(pidof clash |head -n 1)"`
+运行用户: $(id -nu "$(awk '/^Uid:/{print $2}' /proc/$(pidof clash |head -n 1)/status 2>/dev/null)" 2>/dev/null)
 EOF
 else
 cat >> "$DEBUG_LOG" <<-EOF
@@ -288,7 +286,7 @@ else
    ruby_read "$RAW_CONFIG_FILE" ".select {|x| 'proxies' != x and 'proxy-providers' != x }.to_yaml" 2>/dev/null >> "$DEBUG_LOG"
 fi
 
-sed -i '/^ \{0,\}secret:/d' "$DEBUG_LOG" 2>/dev/null
+sed -i '/^ \{0,\}\(secret\|password\|passwd\|token\):/d' "$DEBUG_LOG" 2>/dev/null
 
 #firewall
 cat >> "$DEBUG_LOG" <<-EOF

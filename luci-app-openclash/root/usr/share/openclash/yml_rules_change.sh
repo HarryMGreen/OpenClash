@@ -164,14 +164,14 @@ yml_other_set()
                Value_1 = YAML.safe_load(File.read(i));
                if Value_1 != false then
                   if Value_1.class.to_s == 'Hash' then
-                     if Value_1['script'] and Value_1['script'].class.to_s != 'Array' then
+                     if Value_1['script'] and Value_1['script'].class.to_s == 'Hash' then
                         if Value.key?('script') and not Value_1['script'].to_a.empty? then
-                           if Value['script'].key?('code') and Value_1['script'].key?('code') then
-                              if not Value['script']['code'].include?('def main(ctx, metadata):') then
+                           if Value['script'].key?('code') and Value_1['script'].key?('code') and (Value['script']['code'] || "") != "" and (Value_1['script']['code'] || "") != "" then
+                              if not (Value['script']['code'] || "").include?('def main(ctx, metadata):') then
                                  Value['script']['code'] = Value_1['script']['code'];
                               else
                                  if i == '/etc/openclash/custom/openclash_custom_rules.list' then
-                                    if not Value_1['script']['code'].include?('def main(ctx, metadata):') then
+                                    if not (Value_1['script']['code'] || "").include?('def main(ctx, metadata):') then
                                        Value['script']['code'].gsub!('def main(ctx, metadata):', \"def main(ctx, metadata):\n\" + Value_1['script']['code']);
                                     else
                                        Value['script']['code'].gsub!('def main(ctx, metadata):', Value_1['script']['code']);
@@ -181,12 +181,12 @@ yml_other_set()
                                     insert_index ||= Value['script']['code'].rindex(/return/);
                                     insert_index ||= -1;
                                     if insert_index != -1 then
-                                       insert_index  = Value['script']['code'].rindex(\"\n\", insert_index) + 1;
+                                       insert_index  = (Value['script']['code'].rindex(\"\n\", insert_index) || insert_index - 1) + 1;
                                     end
-                                    if not Value_1['script']['code'].include?('def main(ctx, metadata):') then
-                                       Value['script']['code'].insert(insert_index, Value_1['script']['code']);
+                                    if not (Value_1['script']['code'] || "").include?('def main(ctx, metadata):') then
+                                       Value['script']['code'].insert(insert_index, Value_1['script']['code'] || "");
                                     else
-                                       Value['script']['code'].insert(insert_index, Value_1['script']['code'].gsub('def main(ctx, metadata):', ''));
+                                       Value['script']['code'].insert(insert_index, (Value_1['script']['code'] || "").gsub('def main(ctx, metadata):', ''));
                                     end;
                                  end;
                               end;

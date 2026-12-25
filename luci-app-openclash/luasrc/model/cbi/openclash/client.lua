@@ -14,30 +14,6 @@ m.submit = false
 
 m:section(SimpleSection).template  = "openclash/status"
 
-function IsYamlFile(e)
-	e=e or""
-	local e=string.lower(string.sub(e,-5,-1))
-	return e == ".yaml"
-end
-function IsYmlFile(e)
-	e=e or""
-	local e=string.lower(string.sub(e,-4,-1))
-	return e == ".yml"
-end
-
-function config_check(CONFIG_FILE)
-	local yaml = fs.isfile(CONFIG_FILE)
-	if yaml then
-		yaml = SYS.exec(string.format('ruby -ryaml -E UTF-8 -e "puts YAML.safe_load(File.read(\'%s\'))" 2>/dev/null',fs.ruby_str(CONFIG_FILE)))
-		if yaml ~= "false\n" and yaml ~= "" then
-			return "Config Normal"
-		else
-			return "Config Abnormal"
-		end
-	else
-		return "File Not Exist"
-	end
-end
 
 local e,a={}
 for t,o in ipairs(fs.glob("/etc/openclash/config/*"))do
@@ -57,7 +33,7 @@ if uci:get("openclash", "config", "config_path") and string.sub(uci:get("opencla
 else
 	e[t].state=translate("Disable")
 end
-e[t].check=translate(config_check(o))
+e[t].check=translate(fs.config_check(o))
 end
 end
 
@@ -76,7 +52,7 @@ btnis=tb:option(Button,"switch",translate("Switch Config"))
 btnis.template="openclash/other_button"
 btnis.render=function(o,t,a)
 if not e[t] then return false end
-if IsYamlFile(e[t].name) or IsYmlFile(e[t].name) then
+if fs.IsYamlFile(e[t].name) or fs.IsYmlFile(e[t].name) then
 a.display=""
 else
 a.display="none"
