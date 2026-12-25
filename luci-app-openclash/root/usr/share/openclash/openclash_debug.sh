@@ -286,7 +286,8 @@ else
    ruby_read "$RAW_CONFIG_FILE" ".select {|x| 'proxies' != x and 'proxy-providers' != x }.to_yaml" 2>/dev/null >> "$DEBUG_LOG"
 fi
 
-sed -i '/^ \{0,\}\(secret\|password\|passwd\|token\):/d' "$DEBUG_LOG" 2>/dev/null
+# BusyBox sed has no \| alternation, so use one expression per key
+sed -i -e '/^ \{0,\}secret:/d' -e '/^ \{0,\}password:/d' -e '/^ \{0,\}passwd:/d' -e '/^ \{0,\}token:/d' "$DEBUG_LOG" 2>/dev/null
 
 #firewall
 cat >> "$DEBUG_LOG" <<-EOF
