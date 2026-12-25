@@ -10,19 +10,15 @@
 	</select>
   <input class="cbi-input-file" style="width: 30%" type="file" id="ulfile" name="ulfile" />
 	<input type="submit" class="btn cbi-button cbi-input-reload" name="upload" value="<%:Upload%>" />
-	<input type="submit" class="btn cbi-button cbi-button-reset" value="<%:Backup%>" onclick="return backup_all_file(this)"/>
+	<%#
+	  The Backup button posts this very form to the backup endpoint via
+	  formaction. Do not wrap it in its own <form> element: nested forms are
+	  invalid HTML, the parser drops the inner <form> start tag, and the
+	  hidden token input then becomes a second "token" field of the enclosing
+	  CBI form. The duplicated parameter is collected into an array by the
+	  request parser and never matches the session token, so every upload
+	  submission is rejected with a 403 form-token mismatch.
+	%>
+	<input type="submit" class="btn cbi-button cbi-button-reset" value="<%:Backup%>" formaction="<%=luci.dispatcher.build_url("admin", "services", "openclash", "backup")%>" />
 </div>
-<form id="backup_form" method="post" action="<%=luci.dispatcher.build_url("admin", "services", "openclash", "backup")%>" style="display:none">
-	<input type="hidden" name="token" value="<%=luci.dispatcher.context.authtoken%>" />
-</form>
 <%+cbi/valuefooter%>
-
-<script type="text/javascript">//<![CDATA[
-
-function backup_all_file(btn)
-{
-	document.getElementById('backup_form').submit();
-	return false;
-};
-
-//]]></script>
