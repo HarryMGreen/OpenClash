@@ -345,6 +345,73 @@ do_run_mode()
    fi
 }
 
+#Chnroute format fix: The Chnroute Cidr lists are plain CIDR lists, one entry
+#per line. Convert them in place to the format the current firewall expects:
+#an nftables script (define / add set / add element) for fw4, or the
+#ipset-restore format (create / add) for fw3/iptables. A list that already
+#carries the define/create marker is left alone (it is either already in the
+#expected format or belongs to the other backend). Only lines shaped like a
+#CIDR network are taken over, comments, blank lines and leftovers of the
+#other format are skipped, and a list without any usable CIDR entry is left
+#alone too, so the caller's format check still fails instead of installing
+#a list the firewall cannot load.
+chnroute_format_fix()
+{
+   if [ -n "$FW4" ]; then
+      #v4
+      if [ -f "$chnr_path" ] && [ -z "$(grep "define china_ip_route" "$chnr_path")" ] && [ -z "$(grep "create china_ip_route" "$chnr_path")" ]; then
+         awk '!/^$/&&!/^#/&&/^([0-9]{1,3}\.){3}[0-9]{1,3}\/[0-9]{1,2}$/{printf("    %s,\n",$0)}' "$chnr_path" >/tmp/openclash_china_ip_route.entry
+         if [ -s /tmp/openclash_china_ip_route.entry ]; then
+            LOG_OUT "Tip: The China IP Route List is not in Nftables Format, Converting..."
+            echo "define china_ip_route = {" >/tmp/openclash_china_ip_route.list
+            cat /tmp/openclash_china_ip_route.entry >>/tmp/openclash_china_ip_route.list
+            echo "}" >>/tmp/openclash_china_ip_route.list
+            echo "add set inet fw4 china_ip_route { type ipv4_addr; flags interval; auto-merge; }" >>/tmp/openclash_china_ip_route.list
+            echo 'add element inet fw4 china_ip_route $china_ip_route' >>/tmp/openclash_china_ip_route.list
+            mv -f /tmp/openclash_china_ip_route.list "$chnr_path" >/dev/null 2>&1
+         fi
+         rm -f /tmp/openclash_china_ip_route.entry /tmp/openclash_china_ip_route.list
+      fi
+      #v6
+      if [ -f "$chnr6_path" ] && [ -z "$(grep "define china_ip6_route" "$chnr6_path")" ] && [ -z "$(grep "create china_ip6_route" "$chnr6_path")" ]; then
+         awk '!/^$/&&!/^#/&&/^[0-9a-fA-F:]+\/[0-9]{1,3}$/{printf("    %s,\n",$0)}' "$chnr6_path" >/tmp/openclash_china_ip_route6.entry
+         if [ -s /tmp/openclash_china_ip_route6.entry ]; then
+            LOG_OUT "Tip: The China IP6 Route List is not in Nftables Format, Converting..."
+            echo "define china_ip6_route = {" >/tmp/openclash_china_ip_route6.list
+            cat /tmp/openclash_china_ip_route6.entry >>/tmp/openclash_china_ip_route6.list
+            echo "}" >>/tmp/openclash_china_ip_route6.list
+            echo "add set inet fw4 china_ip6_route { type ipv6_addr; flags interval; auto-merge; }" >>/tmp/openclash_china_ip_route6.list
+            echo 'add element inet fw4 china_ip6_route $china_ip6_route' >>/tmp/openclash_china_ip_route6.list
+            mv -f /tmp/openclash_china_ip_route6.list "$chnr6_path" >/dev/null 2>&1
+         fi
+         rm -f /tmp/openclash_china_ip_route6.entry /tmp/openclash_china_ip_route6.list
+      fi
+   else
+      #v4
+      if [ -f "$chnr_path" ] && [ -z "$(grep "create china_ip_route" "$chnr_path")" ] && [ -z "$(grep "define china_ip_route" "$chnr_path")" ]; then
+         awk '!/^$/&&!/^#/&&/^([0-9]{1,3}\.){3}[0-9]{1,3}\/[0-9]{1,2}$/{printf("add china_ip_route %s\n",$0)}' "$chnr_path" >/tmp/openclash_china_ip_route.entry
+         if [ -s /tmp/openclash_china_ip_route.entry ]; then
+            LOG_OUT "Tip: The China IP Route List is not in Ipset Format, Converting..."
+            echo "create china_ip_route hash:net family inet hashsize 1024 maxelem 1000000" >/tmp/openclash_china_ip_route.list
+            cat /tmp/openclash_china_ip_route.entry >>/tmp/openclash_china_ip_route.list
+            mv -f /tmp/openclash_china_ip_route.list "$chnr_path" >/dev/null 2>&1
+         fi
+         rm -f /tmp/openclash_china_ip_route.entry /tmp/openclash_china_ip_route.list
+      fi
+      #v6
+      if [ -f "$chnr6_path" ] && [ -z "$(grep "create china_ip6_route" "$chnr6_path")" ] && [ -z "$(grep "define china_ip6_route" "$chnr6_path")" ]; then
+         awk '!/^$/&&!/^#/&&/^[0-9a-fA-F:]+\/[0-9]{1,3}$/{printf("add china_ip6_route %s\n",$0)}' "$chnr6_path" >/tmp/openclash_china_ip_route6.entry
+         if [ -s /tmp/openclash_china_ip_route6.entry ]; then
+            LOG_OUT "Tip: The China IP6 Route List is not in Ipset Format, Converting..."
+            echo "create china_ip6_route hash:net family inet6 hashsize 1024 maxelem 1000000" >/tmp/openclash_china_ip_route6.list
+            cat /tmp/openclash_china_ip_route6.entry >>/tmp/openclash_china_ip_route6.list
+            mv -f /tmp/openclash_china_ip_route6.list "$chnr6_path" >/dev/null 2>&1
+         fi
+         rm -f /tmp/openclash_china_ip_route6.entry /tmp/openclash_china_ip_route6.list
+      fi
+   fi
+}
+
 do_run_file()
 {
 
@@ -454,6 +521,9 @@ do_run_file()
       if [ ! -f "$cndomain_path" ] && [ "$en_mode" = "fake-ip" ] && [ "$china_ip_route" = "1" ]; then
          LOG_OUT "Tip: Detected that the Chnroute Cidr or CN Domains List is not Installed..."
       fi
+      #Convert the plain CIDR lists to the format the current firewall expects,
+      #the format check below re-verifies the lists after conversion
+      chnroute_format_fix
       if [ -n "$FW4" ]; then
          if [ -z "$(cat "$chnr_path" |grep "define china_ip_route")" ] || [ -z "$(cat "$chnr6_path" |grep "define china_ip6_route")" ]; then
             LOG_OUT "Tip: Detected that the Chnroute Cidr List Format is wrong..."
