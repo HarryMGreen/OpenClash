@@ -70,6 +70,11 @@ um = sul:option(DummyValue, "", nil)
 um.template = "openclash/dvalue"
 
 local dir, fd, clash, upfile
+-- Upload staging state, held outside the file handler because it has to
+-- survive the per-chunk invocations. fp is the resolved upload type, target
+-- the final path, tmpfile the staged copy, written the bytes emitted so far
+-- and expected the size the multipart part declared.
+local fp, target, tmpfile, written, expected
 clash = "/etc/openclash/clash"
 dir = "/etc/openclash/config/"
 bakck_dir="/etc/openclash/backup"
@@ -79,7 +84,13 @@ create_bakck_dir=fs.mkdir(bakck_dir)
 
 HTTP.setfilehandler(
 	function(meta, chunk, eof)
-		local fp = HTTP.formvalue("file_type")
+		-- Resolve the upload type once. The select precedes the file input in
+		-- the form, so the field is available when the first part arrives;
+		-- re-reading it on every chunk only re-enters the request parser for a
+		-- value that cannot change mid-upload.
+		if not fp then
+			fp = HTTP.formvalue("file_type")
+		end
 		if not fd then
 			if not meta then return end
 
@@ -93,25 +104,67 @@ HTTP.setfilehandler(
 			end
 
 			if fp == "config" then
-				if meta and chunk then fd = nixio.open(dir .. upfile, "w") end
+				target = dir .. upfile
 			elseif fp == "clash" or fp == "clash_tun" or fp == "clash_meta" then
 				create_core_dir=fs.mkdir(core_dir)
-				if meta and chunk then fd = nixio.open(core_dir .. upfile, "w") end
+				target = core_dir .. upfile
 			elseif fp == "backup-file" then
-				if meta and chunk then fd = nixio.open(backup_dir .. upfile, "w") end
+				target = backup_dir .. upfile
 			end
+
+			if not target then
+				um.value = translate("upload file error.")
+				return
+			end
+
+			-- Stage into a sibling ".part" file and promote it only once the
+			-- whole body has arrived and verified. Opening the destination
+			-- directly with "w" truncates it before a single byte is confirmed,
+			-- so a short write or a dropped connection left a half-written file
+			-- on disk that the page still reported as saved. The staging file
+			-- lives beside the target because rename(2) cannot cross devices.
+			expected = tonumber(meta.size)
+			tmpfile = target .. ".part"
+			if meta and chunk then fd = nixio.open(tmpfile, "w") end
 
 			if not fd then
 				um.value = translate("upload file error.")
 				return
 			end
+			written = 0
 		end
 		if chunk and fd then
-			fd:write(chunk)
+			-- nixio's write is a single write(2) and may emit fewer bytes than
+			-- asked for. Retry the remainder rather than dropping the tail.
+			local off = 1
+			while off <= #chunk do
+				local n = fd:write(chunk:sub(off))
+				if not n or n <= 0 then
+					fd:close()
+					fd = nil
+					if tmpfile then fs.unlink(tmpfile) end
+					tmpfile = nil
+					um.value = translate("upload file error.")
+					return
+				end
+				off = off + n
+			end
+			written = written + #chunk
 		end
 		if eof and fd then
 			fd:close()
 			fd = nil
+			-- Promote the staged file only when the byte count matches the
+			-- declared part size. A shortfall means the body was truncated in
+			-- transit: discard the staging file and leave whatever was there
+			-- before untouched, instead of publishing a partial config.
+			if (expected and written ~= expected) or not fs.rename(tmpfile, target) then
+				if tmpfile then fs.unlink(tmpfile) end
+				tmpfile = nil
+				um.value = translate("upload file error.")
+				return
+			end
+			tmpfile = nil
 			if fp == "config" then
 				CHIF = "1"
 				if fs.IsYamlFile(upfile) then
@@ -178,25 +231,33 @@ if HTTP.formvalue("upload") then
 end
 
 local e,a={}
+-- A staging file left behind by an upload whose connection dropped before eof
+-- is not a config, so keep it out of the list. The row counter is separate
+-- from the glob index so skipping leaves no hole in e for the Table to trip
+-- over when a row button resolves e[t].
+local n=0
 for t,o in ipairs(fs.glob("/etc/openclash/config/*"))do
+if not o:match("%.part$") then
 a=fs.stat(o)
 if a then
-e[t]={}
-e[t].name=fs.basename(o)
-BACKUP_FILE="/etc/openclash/backup/".. e[t].name
+n=n+1
+e[n]={}
+e[n].name=fs.basename(o)
+BACKUP_FILE="/etc/openclash/backup/".. e[n].name
 if fs.mtime(BACKUP_FILE) then
-   e[t].mtime=os.date("%Y-%m-%d %H:%M:%S",fs.mtime(BACKUP_FILE))
+   e[n].mtime=os.date("%Y-%m-%d %H:%M:%S",fs.mtime(BACKUP_FILE))
 else
-   e[t].mtime=os.date("%Y-%m-%d %H:%M:%S",a.mtime)
+   e[n].mtime=os.date("%Y-%m-%d %H:%M:%S",a.mtime)
 end
-if uci:get("openclash", "config", "config_path") and string.sub(uci:get("openclash", "config", "config_path"), 23, -1) == e[t].name then
-   e[t].state=translate("Enable")
+if uci:get("openclash", "config", "config_path") and string.sub(uci:get("openclash", "config", "config_path"), 23, -1) == e[n].name then
+   e[n].state=translate("Enable")
 else
-   e[t].state=translate("Disable")
+   e[n].state=translate("Disable")
 end
-e[t].size=fs.filesize(a.size)
-e[t].check=translate(fs.config_check(o))
-e[t].remove=0
+e[n].size=fs.filesize(a.size)
+e[n].check=translate(fs.config_check(o))
+e[n].remove=0
+end
 end
 end
 
