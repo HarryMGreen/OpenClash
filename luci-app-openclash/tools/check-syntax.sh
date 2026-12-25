@@ -19,11 +19,31 @@ check() {
 	fi
 }
 
+# A script has to be checked with the shell that will actually run it: the
+# OpenWrt /bin/sh is busybox ash, and a few scripts here use bash-only syntax.
+# Hard-coding one interpreter misjudges the other, so take the name from the
+# shebang and fall back to sh for the extensionless files.
+interp_of() {
+	set -- $(head -n 1 "$1" 2>/dev/null | sed 's/^#!//')
+	for _i do
+		case "$_i" in
+		-*) continue ;;
+		esac
+		case "$_i" in
+		*/*) _p=$_i ;;
+		*) _p=$(command -v "$_i" 2>/dev/null) ;;
+		esac
+		[ -n "$_p" ] && break
+	done
+	[ -n "${_p-}" ] || _p=sh
+	printf '%s' "$_p"
+}
+
 # shell scripts (init.d and uci-defaults have no .sh suffix)
 for f in $(find "$REPO_ROOT" -name '*.sh' -not -path '*/ui/*' | sort) \
          "$REPO_ROOT/root/etc/init.d/openclash" \
          "$REPO_ROOT/root/etc/uci-defaults/luci-openclash"; do
-	check "syntax ${f#"$REPO_ROOT"/}" sh -n "$f"
+	check "syntax ${f#"$REPO_ROOT"/}" "$(interp_of "$f")" -n "$f"
 done
 
 # Lua (package names differ: luac, luac5.1, ...)
