@@ -33,19 +33,26 @@ CLASH_CONFIG="/etc/openclash"
 LOG_FILE="/tmp/openclash.log"
 PROXY_FWMARK="0x162"
 PROXY_ROUTE_TABLE="0x162"
-# Working copy path matches init.d: /etc/openclash/<basename of config_path>
-CONFIG_FILE="/etc/openclash/$(uci -q get openclash.config.config_path |awk -F '/' '{print $NF}' 2>/dev/null)"
-ipv6_enable=$(uci -q get openclash.config.ipv6_enable)
-enable_redirect_dns=$(uci -q get openclash.config.enable_redirect_dns)
-dns_port=$(uci -q get openclash.config.dns_port)
-disable_masq_cache=$(uci -q get openclash.config.disable_masq_cache)
-log_size=$(uci -q get openclash.config.log_size || echo 1024)
-core_type=$(uci -q get openclash.config.core_type)
-router_self_proxy=$(uci -q get openclash.config.router_self_proxy || echo 1)
-china_ip_route=$(uci -q get openclash.config.china_ip_route)
-en_mode=$(uci -q get openclash.config.en_mode)
-fakeip_range=$(uci -q get openclash.config.fakeip_range || echo "198.18.0.1/16")
-client_fingerprint=$(uci -q get openclash.config.client_fingerprint || echo 0)
+# Refresh the OpenClash settings the watchdog acts on. Called before the
+# first check_dnsmasq and again at the top of every loop iteration, so a
+# config change takes effect on the next cycle instead of only on restart.
+read_openclash_config() {
+   # Working copy path matches init.d: /etc/openclash/<basename of config_path>
+   CONFIG_FILE="/etc/openclash/$(uci -q get openclash.config.config_path |awk -F '/' '{print $NF}' 2>/dev/null)"
+   ipv6_enable=$(uci -q get openclash.config.ipv6_enable)
+   enable_redirect_dns=$(uci -q get openclash.config.enable_redirect_dns)
+   dns_port=$(uci -q get openclash.config.dns_port)
+   disable_masq_cache=$(uci -q get openclash.config.disable_masq_cache)
+   log_size=$(uci -q get openclash.config.log_size || echo 1024)
+   core_type=$(uci -q get openclash.config.core_type)
+   router_self_proxy=$(uci -q get openclash.config.router_self_proxy || echo 1)
+   china_ip_route=$(uci -q get openclash.config.china_ip_route)
+   en_mode=$(uci -q get openclash.config.en_mode)
+   fakeip_range=$(uci -q get openclash.config.fakeip_range || echo "198.18.0.1/16")
+   client_fingerprint=$(uci -q get openclash.config.client_fingerprint || echo 0)
+}
+
+read_openclash_config
 CRASH_NUM=0
 FW4=$(command -v fw4)
 
@@ -105,6 +112,7 @@ sleep 60
 
 while :;
 do
+   read_openclash_config
    upnp_lease_file=$(uci -q get upnpd.config.upnp_lease_file)
    
    enable=$(uci -q get openclash.config.enable)
