@@ -263,6 +263,10 @@ if [ -n "$if_game_group" ]; then
    fi
 fi
 
+# Per-run relay state: clear it unconditionally, otherwise a file left over
+# from a run with no relay group is reused by the next one.
+rm -f /tmp/relay_server /tmp/relay_server.list 2>/dev/null
+
 del_lock
 if [ -z "$if_game_group" ]; then
    /usr/share/openclash/yml_proxys_set.sh

@@ -419,11 +419,13 @@ function action_toolbar_show()
 		traffic = json.parse(fs.curl_secret(dase, string.format('-sL -m 3 -H "Content-Type: application/json" -XGET http://%s:%s/traffic', fs.shq(daip), fs.shq(cn_port))))
 		connections = json.parse(fs.curl_secret(dase, string.format('-sL -m 3 -H "Content-Type: application/json" -XGET http://%s:%s/connections', fs.shq(daip), fs.shq(cn_port))))
 		if traffic and connections then
-			connection = #(connections.connections)
-			up = s(traffic.up)
-			down = s(traffic.down)
-			up_total = fs.filesize(connections.uploadTotal)
-			down_total = fs.filesize(connections.downloadTotal)
+			-- the core may omit any of these fields (e.g. mid-poll); default
+			-- rather than raising on a nil comparison or arithmetic
+			connection = #(connections.connections or {})
+			up = s(traffic.up or 0)
+			down = s(traffic.down or 0)
+			up_total = fs.filesize(connections.uploadTotal or 0)
+			down_total = fs.filesize(connections.downloadTotal or 0)
 		else
 			up = "0 B/S"
 			down = "0 B/S"
