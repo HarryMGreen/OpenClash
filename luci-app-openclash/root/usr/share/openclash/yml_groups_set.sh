@@ -16,6 +16,12 @@ oc_name_unsafe() {
    return 1
 }
 
+# Emit a YAML double-quoted scalar: strip CR/LF and escape backslash and
+# double quote, so a UCI-sourced value can never break the generated YAML.
+yaml_quote() {
+   printf '%s' "$1" | tr -d '\r\n' | sed 's/\\/\\\\/g; s/"/\\"/g'
+}
+
 set_lock
 GROUP_FILE="/tmp/yaml_groups.yaml"
 CFG_FILE="/etc/config/openclash"
@@ -45,7 +51,7 @@ set_groups()
    if [ "$1" = "$3" ] || [ "$1" = "all" ]; then
       set_group=1
       add_for_this=1
-      echo "      - \"${2}\"" >>$GROUP_FILE
+      echo "      - $(yaml_quote "${2}")" >>$GROUP_FILE
    fi
 
 }
@@ -74,7 +80,7 @@ set_relay_groups()
       if [ "$server_group_name" = "$3" ] || [ "$server_group_name" = "all" ]; then
          set_group=1
          add_for_this=1
-         echo "$server_relay_num #      - \"${2}\"" >>/tmp/relay_server
+         echo "$server_relay_num #      - $(yaml_quote "${2}")" >>/tmp/relay_server
       fi
    fi
 }
@@ -117,7 +123,7 @@ set_other_groups()
       return
    fi
    set_group=1
-   echo "      - \"${1}\"" >>$GROUP_FILE
+   echo "      - $(yaml_quote "${1}")" >>$GROUP_FILE
 }
 
 #创建策略组
@@ -171,18 +177,18 @@ yml_groups_set()
    
    LOG_OUT "Start Writing【$CONFIG_NAME - $type - $name】Group To Config File..."
    
-   echo "  - name: \"$name\"" >>$GROUP_FILE
-   echo "    type: \"$type\"" >>$GROUP_FILE
+   echo "  - name: $(yaml_quote "$name")" >>$GROUP_FILE
+   echo "    type: $(yaml_quote "$type")" >>$GROUP_FILE
    if [ "$type" = "load-balance" ]; then
       [ -n "$strategy" ] && {
-           echo "    strategy: \"$strategy\"" >>$GROUP_FILE
+           echo "    strategy: $(yaml_quote "$strategy")" >>$GROUP_FILE
       }
    fi
    [ -n "$disable_udp" ] && {
-      echo "    disable-udp: \"$disable_udp\"" >>$GROUP_FILE
+      echo "    disable-udp: $(yaml_quote "$disable_udp")" >>$GROUP_FILE
    }
    group_name="$name"
-   echo "    proxies: \"$group_name\"" >>$GROUP_FILE
+   echo "    proxies: $(yaml_quote "$group_name")" >>$GROUP_FILE
    
    #名字变化时处理规则部分
    if [ "$name" != "$old_name" ] && [ -n "$old_name" ]; then
@@ -217,22 +223,22 @@ yml_groups_set()
    fi
    
    [ -n "$test_url" ] && {
-        echo "    url: \"$test_url\"" >>$GROUP_FILE
+        echo "    url: $(yaml_quote "$test_url")" >>$GROUP_FILE
    }
    [ -n "$test_interval" ] && {
-      echo "    interval: \"$test_interval\"" >>$GROUP_FILE
+      echo "    interval: $(yaml_quote "$test_interval")" >>$GROUP_FILE
    }
    [ -n "$tolerance" ] && {
-      echo "    tolerance: \"$tolerance\"" >>$GROUP_FILE
+      echo "    tolerance: $(yaml_quote "$tolerance")" >>$GROUP_FILE
    }
    [ -n "$policy_filter" ] && {
-      echo "    filter: \"$policy_filter\"" >>$GROUP_FILE
+      echo "    filter: $(yaml_quote "$policy_filter")" >>$GROUP_FILE
    }
    [ -n "$interface_name" ] && {
-      echo "    interface-name: \"$interface_name\"" >>$GROUP_FILE
+      echo "    interface-name: $(yaml_quote "$interface_name")" >>$GROUP_FILE
    }
    [ -n "$routing_mark" ] && {
-      echo "    routing-mark: \"$routing_mark\"" >>$GROUP_FILE
+      echo "    routing-mark: $(yaml_quote "$routing_mark")" >>$GROUP_FILE
    }
 }
 
