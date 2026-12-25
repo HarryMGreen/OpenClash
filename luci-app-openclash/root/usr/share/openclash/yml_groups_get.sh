@@ -98,13 +98,13 @@ fi
 
 cfg_delete
 
-# Set a uci option under $uci_set from YAML-derived data. The value is
-# stripped of shell metacharacters and passed as a single quoted
-# argument, so it can never be re-parsed by the shell.
+# Set a uci option under $OC_UCI_PREFIX from YAML-derived data. The
+# value is stripped of shell metacharacters and passed as a single
+# quoted argument, so it can never be re-parsed by the shell.
 uci_set_value() {
    local v
    v=$(printf '%s' "$2" | tr -d '\047"\\$`')
-   uci -q set "$(printf '%s%s=%s' "$uci_set" "$1" "'$v'")"
+   uci -q set "$(printf '%s%s=%s' "$OC_UCI_PREFIX" "$1" "'$v'")"
 }
 
 while [ "$count" -lt "$num" ]

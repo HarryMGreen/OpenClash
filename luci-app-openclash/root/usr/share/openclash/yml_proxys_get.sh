@@ -88,13 +88,13 @@ server_num=0
 config_load "openclash"
 config_foreach yml_servers_name_get "servers"
 
-# Set a uci option under $uci_set from YAML-derived data. The value is
-# stripped of shell metacharacters and passed as a single quoted
-# argument, so it can never be re-parsed by the shell.
+# Set a uci option under $OC_UCI_PREFIX from YAML-derived data. The
+# value is stripped of shell metacharacters and passed as a single
+# quoted argument, so it can never be re-parsed by the shell.
 uci_set_value() {
    local v
    v=$(printf '%s' "$2" | tr -d '\047"\\$`')
-   uci -q set "$(printf '%s%s=%s' "$uci_set" "$1" "'$v'")"
+   uci -q set "$(printf '%s%s=%s' "$OC_UCI_PREFIX" "$1" "'$v'")"
 }
 
 while [ "$count" -lt "$num" ]
@@ -123,7 +123,7 @@ do
       uci_add="uci -q add_list openclash.@servers["$server_num"]."
       uci_del="uci -q delete openclash.@servers["$server_num"]."
 
-      if [ -z "${uci_get}manual" ]; then
+      if [ -z "$(uci -q get "${uci_get}manual" 2>/dev/null)" ]; then
          ${uci_set}manual="0"
       fi
       uci_set_value type "$server_type"

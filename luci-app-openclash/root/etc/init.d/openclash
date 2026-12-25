@@ -259,12 +259,12 @@ config_check()
 #rm -rf "/etc/openclash/*.y*" 2>/dev/null
 cp "$RAW_CONFIG_FILE" "$TMP_CONFIG_FILE"
 
-OC_YAML_PATH="$RAW_CONFIG_FILE" ruby -ryaml -E UTF-8 -e "
+OC_YAML_PATH="$RAW_CONFIG_FILE" OC_TMP_CONFIG_FILE="$TMP_CONFIG_FILE" OC_LOGTIME="$LOGTIME" ruby -ryaml -E UTF-8 -e "
 begin
    YAML.safe_load(File.read(ENV['OC_YAML_PATH']));
 rescue Exception => e
-   puts '${LOGTIME} Error: Unable To Parse Config File,【' + e.message + '】';
-   system 'rm -rf ${TMP_CONFIG_FILE}';
+   puts ENV['OC_LOGTIME'] + ' Error: Unable To Parse Config File,【' + e.message + '】';
+   File.delete(ENV['OC_TMP_CONFIG_FILE']) if File.exist?(ENV['OC_TMP_CONFIG_FILE']);
 end
 " 2>/dev/null >> $LOG_FILE
 if [ $? -ne 0 ]; then
@@ -583,7 +583,7 @@ start_run_core()
       # appears in curl's argv (argv is world-readable via /proc/*/cmdline)
       CURL_CFG=$(mktemp /tmp/.occurl.XXXXXX 2>/dev/null)
       if [ -n "$CURL_CFG" ]; then
-         printf 'header = "Authorization: Bearer %s"\n' "$(printf '%s' "$da_password" | tr -d '\r\n')" > "$CURL_CFG"
+         printf 'header = "Authorization: Bearer %s"\n' "$(printf '%s' "$da_password" | tr -d '\r\n' | sed 's/\\/\\\\/g; s/"/\\"/g')" > "$CURL_CFG"
          curl -s --connect-timeout 5 -m 5 -H 'Content-Type: application/json' --config "$CURL_CFG" -XPUT http://"$lan_ip":"$cn_port"/configs?force=true -d "{\"path\": \"$CONFIG_FILE\"}" 2>/dev/null
          rm -f "$CURL_CFG"
       fi
@@ -699,7 +699,7 @@ try_restore_start()
          raw_config_start
       else
          LOG_OUT "Error: OpenClash Can Not Start, Try Use Backup Rules Start Again..."
-         OC_YAML_PATH="$RAW_CONFIG_FILE" OC_YAML_PATH2="$CONFIG_FILE" ruby -ryaml -E UTF-8 -e "
+         OC_YAML_PATH="$RAW_CONFIG_FILE" OC_YAML_PATH2="$CONFIG_FILE" OC_LOGTIME="$LOGTIME" ruby -ryaml -E UTF-8 -e "
          begin
             Value = YAML.safe_load(File.read(ENV['OC_YAML_PATH']));
             Value_1 = YAML.safe_load(File.read(ENV['OC_YAML_PATH2']));
@@ -709,9 +709,9 @@ try_restore_start()
             if Value.has_key?('rules') then
                Value_1['rules'] = Value.select {|x| 'rules' == x}['rules'];
             end;
-            File.open('$CONFIG_FILE','w') {|f| YAML.dump(Value_1, f)};
+            File.open(ENV['OC_YAML_PATH2'],'w') {|f| YAML.dump(Value_1, f)};
          rescue Exception => e
-            puts '${LOGTIME} Error: Restore Backup Rules Failed,【' + e.message + '】';
+            puts ENV['OC_LOGTIME'] + ' Error: Restore Backup Rules Failed,【' + e.message + '】';
          end
          " 2>/dev/null >> $LOG_FILE
          start_run_core

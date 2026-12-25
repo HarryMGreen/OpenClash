@@ -105,7 +105,9 @@ yml_other_set()
    
    begin
    Thread.new{
-      if ENV['OC_ARG6'] == '0' and ENV['OC_ARG10'] != '2' then
+      # OC_ARG10 (enable_meta_core) is a 0/1 flag, so the former
+      # `!= '2'` test was always true; the router_self_proxy gate suffices.
+      if ENV['OC_ARG6'] == '0' then
          if Value.has_key?('rules') and not Value['rules'].to_a.empty? then
             if Value['rules'].to_a.grep(/SRC-IP-CIDR,#{Regexp.escape(ENV['OC_FAKE_IP'])}/).empty? then
                Value['rules']=Value['rules'].to_a.insert(0,'SRC-IP-CIDR,' + ENV['OC_ARG12'] + ',DIRECT');
