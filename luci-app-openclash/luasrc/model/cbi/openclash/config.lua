@@ -27,6 +27,31 @@ bold_off = [[</strong>]]
 align_mid = [[<p align="center">]]
 align_mid_off = [[</p>]]
 
+-- Ensure an active config exists, called after uploading or removing a
+-- config file. When the current config_path is unset, points at the file
+-- just touched, or no longer exists on disk, re-point it at the first
+-- available config (falling back to config.yaml).
+function default_config_set(f)
+	local cf = uci:get("openclash", "config", "config_path")
+	if cf == "/etc/openclash/config/"..f or not cf or cf == "" or not fs.isfile(cf) then
+		-- An upload that already left config_path pointing at the new
+		-- file needs no re-pointing.
+		if CHIF == "1" and cf == "/etc/openclash/config/"..f then
+			return
+		end
+		local fis = fs.glob("/etc/openclash/config/*")[1]
+		if fis ~= nil then
+			local fcf = fs.basename(fis)
+			if fcf then
+				uci:set("openclash", "config", "config_path", "/etc/openclash/config/"..fcf)
+				uci:commit("openclash")
+			end
+		else
+			uci:set("openclash", "config", "config_path", "/etc/openclash/config/config.yaml")
+			uci:commit("openclash")
+		end
+	end
+end
 
 -- Reject tar archives that would escape the extraction directory
 -- (absolute paths, ".." components) or plant links (tar-slip).
