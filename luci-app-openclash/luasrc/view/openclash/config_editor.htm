@@ -138,39 +138,6 @@ function other_editor(id, readOnly)
 	});
 };
 
-function other_log_area(id, readOnly, wid, height)
-{
-	var other_log_area = CodeMirror.fromTextArea(id, {
-	mode: "lua",
-	autoRefresh: true,
-	styleActiveLine: true,
-	lineNumbers: true,
-	theme: "idea",
-	lineWrapping: true,
-	matchBrackets: true,
-	foldGutter: true,
-	gutters: ["CodeMirror-linenumbers", "CodeMirror-foldgutter"],
-	extraKeys: {
-        "F11": function(cm) {
-          cm.setOption("fullScreen", !cm.getOption("fullScreen"));
-        },
-        "Esc": function(cm) {
-          if (cm.getOption("fullScreen")) cm.setOption("fullScreen", false);
-        }
-      }
-	});
-	
-	if (readOnly == "true") {
-		other_log_area.setOption("readOnly","true");
-	};
-	
-	if (wid && height) {
-		other_log_area.setSize(wid, height);
-	};
-	
-	other_log_area.markText({line:0,ch:0},{line:9999,ch:9999}, {css: 'font-size:13px'});
-};
-
 var custom_firewall = document.getElementById("cbid.openclash.config.firewall_custom");
 var custom_ymchange = document.getElementById("cbid.openclash.config.ymchange_custom");
 if (custom_firewall) {
