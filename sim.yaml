@@ -1,0 +1,2 @@
+proxies:
+  - name: "s1\"quoted"

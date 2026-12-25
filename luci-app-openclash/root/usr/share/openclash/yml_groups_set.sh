@@ -16,10 +16,13 @@ oc_name_unsafe() {
    return 1
 }
 
-# Emit a YAML double-quoted scalar: strip CR/LF and escape backslash and
-# double quote, so a UCI-sourced value can never break the generated YAML.
+# Emit a YAML double-quoted scalar: strip CR/LF, escape backslash and double
+# quote, and wrap the result in quotes, so a UCI-sourced value can never
+# break the generated YAML.
 yaml_quote() {
-   printf '%s' "$1" | tr -d '\r\n' | sed 's/\\/\\\\/g; s/"/\\"/g'
+   local v
+   v=$(printf '%s' "$1" | tr -d '\r\n' | sed 's/\\/\\\\/g; s/"/\\"/g')
+   printf '"%s"' "$v"
 }
 
 set_lock

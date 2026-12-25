@@ -32,22 +32,30 @@ align_mid_off = [[</p>]]
 -- (absolute paths, ".." components) or plant links (tar-slip).
 -- Returns true only if every member is a safe relative regular path.
 function tar_safe(archive)
-	local f = io.popen("tar -tvzf " .. fs.shq(archive) .. " 2>/dev/null", "r")
+	-- A missing or unreadable archive lists nothing, which would pass the
+	-- member checks below vacuously.
+	if not fs.isfile(archive) then return false end
+	-- List names only: the field count of a verbose listing differs between
+	-- tar implementations, and a member name may contain spaces.
+	local f = io.popen("tar -tzf " .. fs.shq(archive) .. " 2>/dev/null", "r")
 	if not f then return false end
-	for line in f:lines() do
-		local member = line:match("^%S+%s+%S+%s+%S+%s+%S+%s+%S+%s+%S+%s+(.*)$")
-		if not member then
-			f:close(); return false
-		end
-		-- first char of a verbose listing is the entry type: l/h = link
-		if line:sub(1, 1) == "l" or line:sub(1, 1) == "h" then
-			f:close(); return false
-		end
-		if member:sub(1, 1) == "/" or member:find("%.%.", 1, true) then
+	for entry in f:lines() do
+		local line = entry:gsub("%s+$", "")
+		if line:sub(1, 1) == "/" or line:find("..", 1, true) then
 			f:close(); return false
 		end
 	end
 	f:close()
+	-- Only the verbose listing reveals the entry type: l/h = link
+	local v = io.popen("tar -tvzf " .. fs.shq(archive) .. " 2>/dev/null", "r")
+	if not v then return false end
+	for entry in v:lines() do
+		local t = entry:sub(1, 1)
+		if t == "l" or t == "h" then
+			v:close(); return false
+		end
+	end
+	v:close()
 	return true
 end
 
